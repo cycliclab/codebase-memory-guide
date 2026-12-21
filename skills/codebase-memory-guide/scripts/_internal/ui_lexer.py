@@ -143,9 +143,13 @@ def _skip_tag_end(text: str, start: int) -> int:
             continue
         if ch == "{":
             brace_depth += 1
-        elif ch == "}" and brace_depth > 0:
+            i += 1
+            continue
+        if ch == "}" and brace_depth > 0:
             brace_depth -= 1
-        elif ch == ">" and brace_depth == 0:
+            i += 1
+            continue
+        if ch == ">" and brace_depth == 0:
             return i
         i += 1
     return n

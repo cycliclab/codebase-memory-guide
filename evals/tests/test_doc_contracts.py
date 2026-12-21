@@ -44,6 +44,20 @@ def _extract_scenario_tiers(md_path: Path) -> dict[str, str]:
     return tiers
 
 
+def _find_bare_section_refs(path: Path) -> list[str]:
+    """收集场景文档中缺少文档前缀的裸 §N 引用。"""
+    doc_prefixes = ("cypher-templates.md", "workflow-details.md", "action-handoffs.md", "a4-ui-rules.md", "/")
+    bare: list[str] = []
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for match in re.finditer(r"§\d+", line):
+            prefix = line[max(0, match.start() - 40) : match.start()]
+            # 允许 "cypher-templates.md` §3"、"§2/§3/§5"、"§7 ... §8" 等延续引用
+            if any(tok in prefix for tok in doc_prefixes) or re.search(r"§\d+", line[: match.start()]):
+                continue
+            bare.append(f"{path.name}:{idx} bare section ref near: {line}")
+    return bare
+
+
 class TestDocContracts(unittest.TestCase):
     def test_default_scenario_tiers_match_docs(self) -> None:
         """SKILL.md / README.md / README-zh.md 的默认 Tier 必须与 contracts.py 完全一致。"""
@@ -71,18 +85,10 @@ class TestDocContracts(unittest.TestCase):
 
     def test_scenario_files_have_no_bare_section_refs(self) -> None:
         """scenarios/*.md 中的 §N 引用必须带文档前缀，避免与自身章节号冲突。"""
+        bare_refs: list[str] = []
         for path in sorted((SKILL_DIR / "references" / "scenarios").glob("*.md")):
-            text = path.read_text(encoding="utf-8")
-            for idx, line in enumerate(text.splitlines(), 1):
-                for m in re.finditer(r"§\d+", line):
-                    prefix = line[max(0, m.start() - 40) : m.start()]
-                    # 允许 "cypher-templates.md` §3"、"§2/§3/§5"、"§7 ... §8" 等延续引用
-                    has_doc_prefix = any(
-                        tok in prefix for tok in ("cypher-templates.md", "workflow-details.md", "action-handoffs.md", "a4-ui-rules.md", "/")
-                    )
-                    if not has_doc_prefix and re.search(r"§\d+", line[: m.start()]):
-                        continue
-                    self.assertTrue(has_doc_prefix, f"{path.name}:{idx} bare section ref near: {line}")
+            bare_refs.extend(_find_bare_section_refs(path))
+        self.assertEqual(bare_refs, [])
 
     def test_example_summary_markers_use_project_name(self) -> None:
         """4 个含 CBM-REVIEW-SUMMARY 的模板必须统一使用 Project: <project_name>。"""

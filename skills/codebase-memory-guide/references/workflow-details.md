@@ -46,8 +46,8 @@ Load on demand from `SKILL.md` during Phase 0–4 execution, `--solo` CI runs, o
    - `python3 <skill-dir>/scripts/check_preflight.py --repo <repo>`
 6. **MCP liveness & index readiness**: call `list_projects` (match `root_path` -> exact `project` name) and `index_status(project=...)`. If indexed, re-run `check_preflight.py --repo <repo> --indexed-at <indexed_at> --watch <true|false> [--exclude-dir <not_indexed_dir> ...]`; if `not_indexed`, skip `--indexed-at` and follow the branch below:
    - **`MCP_OFFLINE`**: `--solo` or `Auditor` exits `2` immediately; interactive `Scout`/`Verify` asks inside the plan confirmation whether to fall back to `Provisional (MCP Offline)`.
-   - **`not_indexed`**: call `index_repository(repo_path=..., mode="moderate")` once (`mode="full"` only for C macros or full scripts/docs).
-   - **`in_progress`**: wait until ready (`--solo` uses bounded wait) or allow `Scout` provisional fallback.
+   - **`not_indexed`**: call `index_repository(repo_path=..., mode="moderate")` once (`mode="full"` only for C macros or full scripts/docs; interactive runs may confirm before indexing very large repos).
+   - **`in_progress`**: wait until ready (`--solo` uses a bounded wait: poll `status=true` up to 3 attempts / 60s) or allow `Scout` provisional fallback.
    - **`stale` (`needs_refresh=true`)**: skip `index_repository` when `--scope` is covered by `not_indexed.dirs` (record `excluded_subtree`); otherwise refresh once (`mode="moderate"`). On host `[CBM Guard]` skip, record `guarded_skip` and read dirty files directly without retrying.
 7. **Confirmation gate**: fill `example/inspection-plan.md` (`MCP Status`, `Repo Latest`, `Index Freshness`, `1 Subagent` per scenario, `Scope`, `Tier`, boundary warnings) and **STOP** for user confirmation (`--solo` skips).
 
@@ -55,7 +55,7 @@ Load on demand from `SKILL.md` during Phase 0–4 execution, `--solo` CI runs, o
 
 - **Excluded-scope shortcut**: if `not_indexed.dirs` covers `--scope`, run `check_index_coverage(project=..., scopes=[<scope>])` once and inspect locally instead of empty graph queries.
 - **Confirmed-scenario subagent dispatch** (interactive default and `--solo --parallel`): parent calls `check_index_coverage` once, packages `example/subagent-packet.md` per `references/subagent-handoff.md`, and spawns **1 strictly read-only `invoke_subagent` per confirmed scenario** concurrently (`TypeName: "self"` with read-only constraint when running `scripts/scan_*.py` or CBM MCP queries; `TypeName: "research"` only for pure local reads with parent-supplied context). Deduplicate by `(file, line, symbol)`.
-- **Inline `--solo` path** (single-scenario, or multi-scenario without `--parallel` run sequentially inline):
+- **Inline `--solo` path** (single-scenario `--solo`, or sequential fallback when the host lacks `invoke_subagent`; multi-scenario/`full` runs default to `parallel=true`):
   - `python3 <skill-dir>/scripts/scan_literals.py <target> [--max-findings N] [--include-tests]`
   - `python3 <skill-dir>/scripts/scan_ui_elements.py <target> [--include-inputs|--inputs-only] [--include-tests] [--max-elements N]`
   - `python3 <skill-dir>/scripts/scan_code_shape.py <target>` (optional Python AST shape/weak-type/duplicate-type supplement)

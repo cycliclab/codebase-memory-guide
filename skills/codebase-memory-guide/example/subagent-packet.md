@@ -4,7 +4,7 @@
 
 ## 1. Index & Coverage Snapshot
 
-- **Project**: `<project_name>` | **Tier**: `Scout | Verify | Auditor` | **Freshness**: `<indexed_at / metadata.generation or unknown>`
+- **Project**: `<project_name>` | **Tier**: `Scout | Verify | Auditor | Hybrid` | **Freshness**: `<indexed_at / metadata.generation or unknown>`
 - **Coverage Gaps** (`check_index_coverage`): `<none, or exact partial/skipped/excluded paths & missed line ranges>`
 
 ## 2. Target Symbols & Verified Snippets

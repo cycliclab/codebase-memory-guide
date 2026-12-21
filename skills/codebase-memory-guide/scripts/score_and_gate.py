@@ -7,7 +7,6 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import cast
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
@@ -17,12 +16,12 @@ from _internal.contracts import (  # noqa: E402
     EXIT_GATE_FAIL,
     EXIT_INPUT_ERROR,
     EXIT_OK,
+    TIER_BY_NAME,
     VALID_TIERS,
     GradeName,
     RiskLevel,
     ScoreGateResult,
     ScoreResult,
-    TierName,
     emit_error,
 )
 
@@ -49,7 +48,8 @@ def compute_score(p0: int, p1: int, p2: int, coverage_gaps: int, tier: str) -> S
     """根据 P0/P1/P2、覆盖盲区与 Tier 计算 0-100 健康分和风险等级。"""
     if min(p0, p1, p2, coverage_gaps) < 0:
         raise ValueError("Counts (p0, p1, p2, coverage_gaps) must be >= 0.")
-    if tier not in VALID_TIERS:
+    resolved_tier = TIER_BY_NAME.get(tier)
+    if resolved_tier is None:
         raise ValueError(f"Invalid tier '{tier}'. Valid values: {', '.join(VALID_TIERS)}.")
 
     p0_penalty = p0 * 25
@@ -63,7 +63,7 @@ def compute_score(p0: int, p1: int, p2: int, coverage_gaps: int, tier: str) -> S
         "overall": overall,
         "grade": _resolve_grade(overall, p0),
         "risk": _resolve_risk(overall, p0),
-        "tier": cast(TierName, tier),
+        "tier": resolved_tier,
         "counts": {"p0": p0, "p1": p1, "p2": p2, "coverage_gaps": coverage_gaps},
         "penalty_breakdown": {
             "p0_penalty": p0_penalty,

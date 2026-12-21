@@ -50,7 +50,7 @@ LIMIT 50
 
 ## 2. Fan-In / Fan-Out Hotspots
 
-> `fan_in` below counts direct non-test `[:CALLS]` edges; switch to `[:CALLS|USAGE]` (or add `[:CALL_REFERENCE]`) when callback references are equally critical, and lower the `>= 20` threshold on small repositories. Note: `MATCH` supports `|`, whereas `NOT EXISTS` does not.
+> `fan_in` below counts direct non-test `[:CALLS]` edges; switch to `[:CALLS|USAGE]` (or add `[:CALL_REFERENCE]`) when callback references are equally critical, and lower the `>= 20` threshold on small repositories (`< 50` source files, e.g. `>= 5`). Note: `MATCH` supports `|`, whereas `NOT EXISTS` does not.
 
 ```cypher
 -- 高扇入核心函数/方法（改动影响半径大）

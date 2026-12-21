@@ -61,11 +61,12 @@ Full flag semantics, examples, Phase 0–4 commands, severity rubric, and error 
 - **Scout (Tier 1)**: fast orientation; skip `check_index_coverage`; mark findings provisional; never claim absence or dead code.
 - **Verify (Tier 2 — default)**: verify `index_status`, trace relevant directions, read `get_code_snippet`, finish pagination, run `check_index_coverage` on cited paths.
 - **Auditor (Tier 3 — exhaustive/structural)**: require current index generation, bounded scope, full pagination, `check_index_coverage`, and direct local reads for every gap.
+- **Hybrid (`Verify`)**: local deterministic scan (`scripts/scan_*.py` or doc read) paired with Tier 2 graph verification (`--tier verify` in `scripts/score_and_gate.py`).
 
 ## Modes
 
 - **Interactive Mode (default)**: applies to all non-`--solo` calls. Runs Phase 0 read-only probes + prompt-quality gate, pauses at `example/inspection-plan.md` (**STOP** for confirmation), then dispatches **1 strictly read-only `invoke_subagent` per confirmed scenario**.
-- **Solo Mode (`--solo`)**: non-interactive CI/headless mode. Skips demand shaping and plan confirmation (`exit 2` without valid `<scenario>` or required target); runs Phase 1–4 and exits `0` (pass), `1` (gate/report fail), or `2` (input/MCP error).
+- **Solo Mode (`--solo`)**: CI/headless mode; skips demand shaping and plan STOP (`exit 2` without valid `<scenario>` or required target like `impact`'s base ref); runs Phase 1–4 and exits `0` (pass), `1` (gate/report fail), or `2` (input/MCP error).
 
 ## Workflow (Strictly Read-Only)
 

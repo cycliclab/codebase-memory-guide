@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
@@ -49,9 +50,25 @@ SLASH_COMMENT_RE = re.compile(r"^(?://|/\*|\*)")
 __all__ = ["is_test_file", "is_binary_file", "scan_directory", "main"]
 
 
-def _is_env_filename(path: Path) -> bool:
-    """判断是否为 .env 或 .env.* 配置文件。"""
-    return path.name == ".env" or path.name.startswith(".env.")
+@dataclass
+class _LiteralScanState:
+    """聚合单次字面量扫描的计数、命中列表与截断状态。"""
+
+    max_findings: int
+    counts: dict[str, int] = field(default_factory=lambda: {key: 0 for key in PATTERNS})
+    findings: list[LiteralFinding] = field(default_factory=list)
+    truncated: bool = False
+
+    def record(self, category: str, file: str, line: int, snippet: str) -> None:
+        if len(self.findings) < self.max_findings:
+            self.findings.append({
+                "category": category,
+                "file": file,
+                "line": line,
+                "snippet": snippet,
+            })
+        else:
+            self.truncated = True
 
 
 def _is_comment_line(stripped_line: str, ext: str, is_env_file: bool) -> bool:
@@ -67,21 +84,18 @@ def _scan_line(
     line: str,
     rel: str,
     lineno: int,
+    state: _LiteralScanState,
     *,
     ext: str,
     is_ui: bool,
     is_env_file: bool,
-    counts: dict[str, int],
-    findings: list[LiteralFinding],
-    max_findings: int,
-) -> tuple[int, int, bool]:
-    """扫描单行字面量与模式命中，返回 (file_hits, string_literals, dropped_any)。"""
+) -> tuple[int, int]:
+    """扫描单行字面量与模式命中，返回 (file_hits, string_literals)。"""
     stripped_line = line.lstrip()
     is_comment = _is_comment_line(stripped_line, ext, is_env_file)
     is_css_token_def = stripped_line.startswith("--") and ":" in stripped_line
     string_literals = 0 if is_comment else len(STRING_LITERAL_RE.findall(line))
     file_hits = 0
-    dropped = False
 
     for key, regex in PATTERNS.items():
         if key == "hardcoded_url" and is_comment:
@@ -91,62 +105,47 @@ def _scan_line(
         if key == "hardcoded_hex_color" and is_css_token_def:
             continue
         for match in regex.finditer(line):
-            counts[key] += 1
+            state.counts[key] += 1
             if key == "css_var_usage":
                 continue
             file_hits += 1
-            if len(findings) < max_findings:
-                findings.append({
-                    "category": key,
-                    "file": rel,
-                    "line": lineno,
-                    "snippet": match.group(0)[:120],
-                })
-            else:
-                dropped = True
-    return file_hits, string_literals, dropped
+            state.record(key, rel, lineno, match.group(0)[:120])
+    return file_hits, string_literals
 
 
 def _scan_file(
     fpath: Path,
+    state: _LiteralScanState,
     *,
     ext: str,
     is_ui: bool,
     is_env_file: bool,
-    counts: dict[str, int],
-    findings: list[LiteralFinding],
-    max_findings: int,
-) -> tuple[FileLiteralStats | None, bool]:
-    """读取并扫描单个源文件，返回文件级统计及是否触发截断。"""
+) -> FileLiteralStats | None:
+    """读取并扫描单个源文件，返回文件级统计。"""
     try:
         text = fpath.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return None, False
+        return None
 
     rel = str(fpath)
     file_hits = 0
     string_literals = 0
-    truncated = False
     for lineno, line in enumerate(text.splitlines(), start=1):
-        hits, literals, dropped = _scan_line(
+        hits, literals = _scan_line(
             line,
             rel,
             lineno,
+            state,
             ext=ext,
             is_ui=is_ui,
             is_env_file=is_env_file,
-            counts=counts,
-            findings=findings,
-            max_findings=max_findings,
         )
         file_hits += hits
         string_literals += literals
-        if dropped:
-            truncated = True
 
     if file_hits == 0 and string_literals == 0:
-        return None, truncated
-    return {"literal_findings": file_hits, "string_literals": string_literals}, truncated
+        return None
+    return {"literal_findings": file_hits, "string_literals": string_literals}
 
 
 def _rank_string_heavy_files(file_stats: dict[str, FileLiteralStats]) -> list[StringHeavyFileEntry]:
@@ -161,18 +160,16 @@ def _rank_string_heavy_files(file_stats: dict[str, FileLiteralStats]) -> list[St
 
 def scan_directory(target: Path, max_findings: int = 200, include_tests: bool = False) -> LiteralScanResult:
     """扫描目标目录中的字面量、环境变量与 UI token 覆盖指标，并统计字符串密集文件排行。"""
-    counts = {key: 0 for key in PATTERNS}
-    findings: list[LiteralFinding] = []
+    state = _LiteralScanState(max_findings=max_findings)
     file_stats: dict[str, FileLiteralStats] = {}
     scanned_files = 0
     skipped_binary = 0
     skipped_tests = 0
     ui_files = 0
-    truncated = False
 
     for fpath in iter_source_files(target):
         ext = fpath.suffix.lower()
-        is_env_file = _is_env_filename(fpath)
+        is_env_file = fpath.name == ".env" or fpath.name.startswith(".env.")
         if ext not in CODE_EXTS and ext not in UI_EXTS and not is_env_file:
             continue
         if (not include_tests) and target.is_dir() and is_test_file(fpath):
@@ -183,20 +180,10 @@ def scan_directory(target: Path, max_findings: int = 200, include_tests: bool = 
             continue
 
         is_ui = ext in UI_EXTS
-        stats, file_truncated = _scan_file(
-            fpath,
-            ext=ext,
-            is_ui=is_ui,
-            is_env_file=is_env_file,
-            counts=counts,
-            findings=findings,
-            max_findings=max_findings,
-        )
+        stats = _scan_file(fpath, state, ext=ext, is_ui=is_ui, is_env_file=is_env_file)
         scanned_files += 1
         if is_ui:
             ui_files += 1
-        if file_truncated:
-            truncated = True
         if stats is not None:
             file_stats[str(fpath)] = stats
 
@@ -206,10 +193,10 @@ def scan_directory(target: Path, max_findings: int = 200, include_tests: bool = 
         "ui_files": ui_files,
         "skipped_binary": skipped_binary,
         "skipped_tests": skipped_tests,
-        "counts": counts,
+        "counts": state.counts,
         "top_string_heavy_files": _rank_string_heavy_files(file_stats),
-        "findings": findings,
-        "truncated": truncated,
+        "findings": state.findings,
+        "truncated": state.truncated,
     }
 
 

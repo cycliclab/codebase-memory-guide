@@ -42,6 +42,10 @@ VALID_SCENARIOS: tuple[ScenarioName, ...] = (
 )
 VALID_TIERS: tuple[TierName, ...] = ("scout", "verify", "auditor")
 VALID_FORMATS: tuple[FormatName, ...] = ("full", "summary", "handoff")
+# 供运行时校验后直接窄化为 Literal 类型，避免使用 typing.cast
+SCENARIO_BY_NAME: dict[str, ScenarioName] = {name: name for name in VALID_SCENARIOS}
+TIER_BY_NAME: dict[str, TierName] = {name: name for name in VALID_TIERS}
+FORMAT_BY_NAME: dict[str, FormatName] = {name: name for name in VALID_FORMATS}
 FULL_SUITE_SCENARIOS: tuple[ScenarioName, ...] = (
     "arch",
     "audit",

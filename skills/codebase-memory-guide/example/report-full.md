@@ -1,6 +1,6 @@
 # Full Inspection Report Template (`--format full`)
 
-Use this template for single-scenario (`scout`, `trace`, `arch`, `pattern`, `coverage`, `security`, `test-gap`, `doc-drift`) or multi-scenario subagent-aggregated reports (`audit-report.md` and `impact-report.md` provide specialized `audit`/`impact` layouts).
+Use this template for single-scenario (`scout`, `trace`, `arch`, `pattern`, `coverage`, `security`, `test-gap`, `doc-drift`) or multi-scenario subagent-aggregated reports (`example/audit-report.md` and `example/impact-report.md` provide specialized `audit`/`impact` layouts).
 
 ## Codebase Inspection Report — `<project_name>` (promote to `#` on output)
 
@@ -20,7 +20,7 @@ Use this template for single-scenario (`scout`, `trace`, `arch`, `pattern`, `cov
 ## 2. Coverage & Verification Snapshot
 
 - **`check_index_coverage`**: `<status, exact partial/skipped/excluded paths, or resolved_locally>`
-- **Direct Local Fallbacks**: `<files/ranges verified via read_file / scan_literals.py / scan_ui_elements.py>`
+- **Direct Local Fallbacks**: `<files/ranges verified via read_file / scripts/scan_literals.py / scripts/scan_ui_elements.py>`
 
 ## 3. Findings by Scenario
 

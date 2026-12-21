@@ -8,7 +8,6 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import cast
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
@@ -18,12 +17,14 @@ from _internal.contracts import (  # noqa: E402
     DEFAULT_SCENARIO_TIERS,
     EXIT_INPUT_ERROR,
     EXIT_OK,
+    FORMAT_BY_NAME,
     FULL_SUITE_SCENARIOS,
+    SCENARIO_BY_NAME,
+    TIER_BY_NAME,
     TIER_RANK,
     VALID_FORMATS,
     VALID_SCENARIOS,
     VALID_TIERS,
-    FormatName,
     ScenarioName,
     ScopeValidationResult,
     TierName,
@@ -63,14 +64,14 @@ def parse_scenarios(raw: str) -> list[ScenarioName]:
         else:
             expanded.append(item)
 
-    invalid = [item for item in expanded if item not in VALID_SCENARIOS]
+    invalid = [item for item in expanded if item not in SCENARIO_BY_NAME]
     if invalid:
         valid_list = ", ".join(VALID_SCENARIOS)
         raise ValueError(
             f"Invalid scenario(s): {', '.join(invalid)}. Valid scenarios: {valid_list} (or 'full'/'all')."
         )
     # 保持顺序去重
-    return [cast(ScenarioName, item) for item in dict.fromkeys(expanded)]
+    return [SCENARIO_BY_NAME[item] for item in dict.fromkeys(expanded)]
 
 
 def resolve_default_tier(scenarios: list[ScenarioName]) -> TierName:
@@ -116,14 +117,14 @@ def validate_args(args: argparse.Namespace) -> ScopeValidationResult:
     scenarios = parse_scenarios(args.scenario)
 
     raw_tier = args.tier.strip().lower() if args.tier else resolve_default_tier(scenarios)
-    if raw_tier not in VALID_TIERS:
+    tier = TIER_BY_NAME.get(raw_tier)
+    if tier is None:
         raise ValueError(f"Invalid --tier '{args.tier}'. Valid values: {', '.join(VALID_TIERS)}.")
-    tier = cast(TierName, raw_tier)
 
     raw_fmt = args.format.strip().lower()
-    if raw_fmt not in VALID_FORMATS:
+    fmt = FORMAT_BY_NAME.get(raw_fmt)
+    if fmt is None:
         raise ValueError(f"Invalid --format '{args.format}'. Valid values: {', '.join(VALID_FORMATS)}.")
-    fmt = cast(FormatName, raw_fmt)
 
     if not (0 <= args.pass_threshold <= 100):
         raise ValueError(f"Invalid --pass-threshold {args.pass_threshold}. Must be between 0 and 100.")
