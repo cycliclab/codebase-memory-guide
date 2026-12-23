@@ -6,6 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)](skills/codebase-memory-guide/SKILL.md)
+[![Skills](https://skills.sh/b/viggo-pod/codebase-memory-guide)](https://skills.sh/viggo-pod/codebase-memory-guide/codebase-memory-guide)
 
 **[English](README.md) · [简体中文](README-zh.md)**
 
