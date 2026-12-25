@@ -4,7 +4,7 @@ description: 'Read-only, graph-first code intelligence workflow for codebase-mem
 license: MIT
 allowed-tools: Read, Glob, Grep, Bash, Write
 metadata:
-  author: viggo-pod
+  author: cycliclab
   version: "1.4.0"
   category: code-intelligence
   related_skills: [open-code-review-delegate, ask-matt, gstack-router, tdd, prior-art, md-review, openspec-sync-specs, openspec-update-change, reverse-skill-router, dev-quick-test, simplify, ponytail, ponytail-review, archify, project-cairn, oil-ui, impeccable, ui-ux-pro-max, design-taste-frontend, modern-web-guidance, chrome-extensions]
