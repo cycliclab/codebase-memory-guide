@@ -5,10 +5,10 @@ Load on demand from `SKILL.md` during Phase 0–4 execution, `--solo` CI runs, o
 ## 1. CLI Flags & Examples
 
 ```text
-/codebase-memory-guide <scenario: scout|trace|impact|arch|audit|pattern|coverage|security|test-gap|doc-drift|s1,s2|full|all> [target] [--tier scout|verify|auditor] [--format full|summary|handoff] [--scope <path>] [--parallel] [--solo] [--pass-threshold N] [--fail-on-p0] [--output <file>] [json]
+/codebase-memory-guide <scenario: scout|trace|impact|arch|audit|pattern|coverage|security|test-gap|doc-drift|preset|s1,s2|full|all> [target] [--tier scout|verify|auditor] [--format full|summary|handoff] [--scope <path>] [--parallel] [--solo] [--pass-threshold N] [--fail-on-p0] [--output <file>] [json]
 ```
 
-- **scenario**: one of the 10 read-only modes, comma-separated list (`arch,security,test-gap`), or `full`/`all` (`arch,audit,pattern,coverage,security,test-gap,doc-drift`).
+- **scenario**: one of the 10 read-only modes, comma-separated list (`arch,security,test-gap`), preset alias (`onboard` -> `scout,arch`; `cleanup` -> `arch,audit,doc-drift`; `pre-pr` -> `impact,pattern,test-gap`; `release` -> `audit,security,test-gap,doc-drift`), or `full`/`all` (`arch,audit,pattern,coverage,security,test-gap,doc-drift`).
 - **target**: optional symbol name, file/dir path, literal/port/config key, or `base_branch`.
 - **`--tier`**: `scout` | `verify` | `auditor`. When omitted, `validate_scope.py` picks the highest default tier (`scout -> scout`, `arch/audit -> auditor`, others -> `verify`), upgrading `verify -> auditor` for exhaustive claims or coverage gaps.
 - **`--format`**: `full` (default, with `Next Steps`) | `summary` (compact table + `CBM-REVIEW-SUMMARY`) | `handoff` (subagent context packet, omits `CBM-REVIEW-SUMMARY`).
@@ -28,11 +28,13 @@ Load on demand from `SKILL.md` during Phase 0–4 execution, `--solo` CI runs, o
 - `/codebase-memory-guide audit src/ --output audit-report.md` — Audit dead code, long-linear/complex/high-param/`fan_in`-tiny hotspots, Feature Envy, weak typing, and optional `scan_code_shape.py`.
 - `/codebase-memory-guide pattern "missing input validation" --scope api/` — Find handlers lacking boundary guards.
 - `/codebase-memory-guide coverage i18n --scope frontend/` — Measure i18n/CSS coverage and denoise dead code.
+- `/codebase-memory-guide cleanup --scope src/` — Preset shortcut expanding to `arch,audit,doc-drift`.
+- `/codebase-memory-guide release --solo --fail-on-p0` — Pre-release preset gate expanding to `audit,security,test-gap,doc-drift`.
 - `/codebase-memory-guide "scan interactive UI buttons/links and API error handling" --scope frontend/` — Composite prompt -> Phase 0 triage -> `inspection-plan.md` STOP -> 1 read-only subagent per scenario.
 
 ## 2. Phase 0: Fact Probe, Triage & Preflight Details
 
-1. **Exemptions & pre-check**: explicit valid `<scenario>` CLI invocations and `--solo` runs skip natural-language triage (run Step 3, skip Step 4, then proceed to Step 5; `--solo` without valid scenario exits `2`). Run `python3 <skill-dir>/scripts/triage_prompt.py --prompt "<raw prompt>"` as a deterministic hint (`explicit_cli` bypasses triage, `md_review` suggests doc-quality handoff, `agent_triage` invokes the 4-dimension check).
+1. **Exemptions & pre-check**: explicit valid `<scenario>` (including presets) CLI invocations and `--solo` runs skip natural-language triage (run Step 3, skip Step 4, then proceed to Step 5; `--solo` without valid scenario exits `2`). Run `python3 <skill-dir>/scripts/triage_prompt.py --prompt "<raw prompt>"` as a deterministic hint (`explicit_cli` bypasses triage, `md_review` suggests doc-quality handoff, `agent_triage` invokes the 4-dimension check; `has_doc_hygiene` flags transitional/final-state prose intent and `suggested_dual_track` flags mixed code + doc-hygiene prompts for dual-track plan splitting).
 2. **Pure document-quality intent -> `md-review`**: when the prompt only asks to review a Markdown document's logic, completeness, sections, references, redundancy, or format with no code-claim check, do **not** map to `doc-drift`. STOP and recommend `/md-review <path> [scenario]` (one doc per invocation). If `md-review` is missing, say so and stop — never emulate its rules.
 3. **Facts-First read-only probe**: silently check workspace stack, `GLOSSARY.md` / `docs/adr/`, and optional read-only `list_projects` + `index_status`. **Never** run `index_repository`, `check_index_coverage`, `scan_literals.py`, `scan_ui_elements.py`, `scan_code_shape.py`, `query_graph`, or spawn subagents before Phase 0 gates pass.
 4. **4-dimension triage (natural-language prompts)**:

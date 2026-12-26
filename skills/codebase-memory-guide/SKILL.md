@@ -31,6 +31,16 @@ Load only the matching checklist under `references/scenarios/<scenario>.md` when
 | `test-gap` | Untested high-fan-in/complex/changed symbols & E2E chains | Tier 2 (`Verify`) | `get_architecture(hotspots)`, `query_graph`, `trace_path(include_tests=true)` |
 | `doc-drift` | Stale `README`/`ADR`/`API` claims vs. graph | Hybrid (`Verify`) | `read_file`/`grep`, `get_architecture`, `search_graph` |
 
+## Scenario Presets (Shortcuts)
+
+| Preset | Expanded Scenarios | Typical Use |
+|---|---|---|
+| `onboard` | `scout,arch` | Fast repo orientation, hotspots, boundaries & legacy overview |
+| `cleanup` | `arch,audit,doc-drift` | Dead code, isolated nodes, legacy architecture & stale doc claims |
+| `pre-pr` | `impact,pattern,test-gap` | Diff blast radius, contract omissions & missing tests |
+| `release` | `audit,security,test-gap,doc-drift` | Pre-release convergence, security, test gaps & doc sync |
+| `full` / `all` | `arch,audit,pattern,coverage,security,test-gap,doc-drift` | Comprehensive multi-scenario sweep |
+
 ## Action Scenarios (Post-Inspection Handoffs)
 
 Finish an Inspection Scenario first, then load `references/action-handoffs.md` on demand for chains, AGY dispatch, and contracts (`A1`-`A12`):
@@ -51,7 +61,7 @@ Finish an Inspection Scenario first, then load `references/action-handoffs.md` o
 ## Usage
 
 ```text
-/codebase-memory-guide <scenario|s1,s2|full|all> [target] [--tier scout|verify|auditor] [--format full|summary|handoff] [--scope <path>] [--parallel] [--solo] [--pass-threshold N] [--fail-on-p0] [--output <file>] [json]
+/codebase-memory-guide <scenario|preset|s1,s2|full|all> [target] [--tier scout|verify|auditor] [--format full|summary|handoff] [--scope <path>] [--parallel] [--solo] [--pass-threshold N] [--fail-on-p0] [--output <file>] [json]
 ```
 
 Full flag semantics, examples, Phase 0–4 commands, severity rubric, and error matrix live in `references/workflow-details.md`.
@@ -75,6 +85,7 @@ Never edit source files, delete dead code, or move directories inside this skill
 1. **Phase 0 — Triage, Probe & Plan Gate** (`Facts First, Zero Silent Assumptions`):
    - Run `scripts/triage_prompt.py --prompt "<raw prompt>"` (hint only). Explicit valid `<scenario>` and `--solo` bypass natural-language triage.
    - **Pure document-quality intent** (no doc-vs-code claim) -> **STOP** and recommend `/md-review <path> [scenario]`; never map to `doc-drift` or emulate `md-review`.
+   - **Mixed code + doc-hygiene intent** (`suggested_dual_track: true` in `triage_prompt.py`, e.g., dead code/isolated nodes + stale/transitional prose) -> split explicitly in `example/inspection-plan.md` into Track 1 (CBM graph scenarios such as `audit,doc-drift`) and Track 2 (downstream `md-review` / final-state prose cleanup). Never emulate `md-review`.
    - Silently inspect local workspace/`GLOSSARY.md`/`docs/adr/` and optional read-only `list_projects` + `index_status`. Do **not** run `index_repository`, `scan_*.py`, `query_graph`, or subagents yet.
    - If natural-language triage fails (Target Clarity, Dimension/Coverage, Scenario Determinacy, Scope Boundability), **STOP** and run the built-in read-only interview `use-base/demand-shaping-grill.md`.
    - Once clear: run `scripts/validate_scope.py` + `scripts/check_preflight.py`, probe MCP/index freshness (`MCP_OFFLINE` aborts `--solo`/`Auditor` with exit `2`), print `example/inspection-plan.md`, and **STOP** (`--solo` skips plan print & STOP).

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Scenario preset aliases `SCENARIO_PRESETS` (`onboard`, `cleanup`, `pre-pr`, `release`) in `scripts/_internal/contracts.py` and `scripts/validate_scope.py`, plus matching tables/examples in `SKILL.md`, `references/workflow-details.md`, `README.md`, and `README-zh.md`.
+- Dual-track mixed-request triage in `scripts/triage_prompt.py` (`DOC_HYGIENE_TERMS_RE`, `has_doc_hygiene`, `suggested_dual_track`) and optional section `2b` in `example/inspection-plan.md` to split code-graph checks from downstream `md-review` final-state/transitional prose cleanup without emulating `md-review`.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

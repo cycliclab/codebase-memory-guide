@@ -20,6 +20,13 @@ Fill in this template during Phase 0 **only after the prompt passes the 4-dimens
 | `Recommended` | `<scenario_1>` | `<matched requirement & checklist focus>` | `Scout \| Verify \| Auditor \| Hybrid` | `<scope>` | `1 Subagent (read-only)` | `P0 \| P1 \| P2` |
 | `Optional` | `<scenario_2>` | `<optional follow-on domain if helpful>` | `Scout \| Verify \| Auditor \| Hybrid` | `<scope>` | `1 Subagent (read-only)` | `P1 \| P2` |
 
+### 2b. Parallel / Downstream Track (Only When Mixed Request Detected)
+
+- Omit this section when the prompt is code/graph-only.
+- When `triage_prompt.py` reports `suggested_dual_track: true` (e.g., dead code/isolated nodes + transitional prose, version remnants, or final-state wording):
+  - **CBM Graph Track (this run)**: `<e.g., audit,doc-drift — verifies dead code, isolated nodes, and doc-vs-code claim drift>`.
+  - **Downstream Doc-Hygiene Track (separate handoff, not emulated here)**: `/md-review <doc_path> [scenario] --format summary` (one doc per invocation; handles stale/transitional prose, delta bleed, low-signal/vague text, and final-state consistency).
+
 ### 3. Risk Warnings
 
 - This inspection is **strictly read-only**; no source files, symbols, or directories will be modified.

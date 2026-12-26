@@ -55,6 +55,13 @@ FULL_SUITE_SCENARIOS: tuple[ScenarioName, ...] = (
     "test-gap",
     "doc-drift",
 )
+# 面向高频研发意图的预设场景组合别名（唯一权威映射）
+SCENARIO_PRESETS: dict[str, tuple[ScenarioName, ...]] = {
+    "onboard": ("scout", "arch"),
+    "cleanup": ("arch", "audit", "doc-drift"),
+    "pre-pr": ("impact", "pattern", "test-gap"),
+    "release": ("audit", "security", "test-gap", "doc-drift"),
+}
 DEFAULT_SCENARIO_TIERS: dict[ScenarioName, TierName] = {
     "scout": "scout",
     "trace": "verify",
@@ -113,6 +120,8 @@ class TriageResult(TypedDict):
     route: TriageRoute
     scenarios: list[ScenarioName]
     has_scope: bool
+    has_doc_hygiene: bool
+    suggested_dual_track: bool
     solo: bool
     solo_missing_scenario: bool
 
