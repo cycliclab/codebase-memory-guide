@@ -25,13 +25,20 @@ from _internal.contracts import (  # noqa: E402
 )
 from validate_scope import parse_scenarios  # noqa: E402
 
-DOC_TERMS_RE = re.compile(r"(?:readme|\badr\b|\bprd\b|\.md\b|文档|document|\bapi\s*doc)", re.IGNORECASE)
+DOC_TERMS_RE = re.compile(
+    r"(?:readme|\badr\b|\bprd\b|\.md\b|文档|document|\bapi\s*doc|\bdag\b|工作流|workflow|文本)",
+    re.IGNORECASE,
+)
+DOC_HYGIENE_TERMS_RE = re.compile(
+    r"(?:残留|过渡|最终态|终态|借鉴|已落盘|空泛|无信息量|无意义|测试向|delta\s*bleed|stale\s*prose|legacy\s*text)",
+    re.IGNORECASE,
+)
 QUALITY_TERMS_RE = re.compile(
-    r"(?:逻辑|漏洞|章节|格式|完整|质量|冗余|排版|可读性|拼写|错别字|completeness|structure|lint|proofread|typo|readability|clarity)",
+    r"(?:逻辑|漏洞|章节|格式|完整|质量|冗余|排版|可读性|拼写|错别字|残留|过渡|最终态|终态|借鉴|已落盘|空泛|无信息量|无意义|测试向|completeness|structure|lint|proofread|typo|readability|clarity)",
     re.IGNORECASE,
 )
 CODE_COMPARE_RE = re.compile(
-    r"(?:代码|对照|一致|漂移|模块|路由|端口|符号|后端|前端|接口|字段|\bcode\b|drift|symbol|route|endpoint|\bport\b|\bdto\b|\bschema\b)",
+    r"(?:代码|对照|一致|漂移|模块|路由|端口|符号|后端|前端|接口|字段|死代码|孤立节点|孤立|遗留|依赖环|架构|\bcode\b|drift|symbol|route|endpoint|\bport\b|\bdto\b|\bschema\b|dead\s*code|orphan|isolated|\bcycle\b)",
     re.IGNORECASE,
 )
 PATH_LIKE_RE = re.compile(r"[\w.-]+/[\w./-]*")
@@ -82,10 +89,16 @@ def triage(prompt: str) -> TriageResult:
 
     is_solo = "--solo" in tokens
     route = _resolve_route(prompt, scenarios)
+    has_doc_hygiene = bool(DOC_HYGIENE_TERMS_RE.search(prompt))
+    has_code_intent = bool(CODE_COMPARE_RE.search(prompt))
+    # 当同时命中代码图谱意图与文档过渡残留/最终态意图时，提示 Phase 0 按双轨拆解
+    suggested_dual_track = bool(route != "explicit_cli" and has_doc_hygiene and has_code_intent)
     return {
         "route": route,
         "scenarios": scenarios,
         "has_scope": has_scope,
+        "has_doc_hygiene": has_doc_hygiene,
+        "suggested_dual_track": suggested_dual_track,
         "solo": is_solo,
         "solo_missing_scenario": bool(is_solo and route != "explicit_cli"),
     }

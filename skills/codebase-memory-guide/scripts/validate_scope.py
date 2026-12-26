@@ -20,6 +20,7 @@ from _internal.contracts import (  # noqa: E402
     FORMAT_BY_NAME,
     FULL_SUITE_SCENARIOS,
     SCENARIO_BY_NAME,
+    SCENARIO_PRESETS,
     TIER_BY_NAME,
     TIER_RANK,
     VALID_FORMATS,
@@ -36,6 +37,7 @@ __all__ = [
     "VALID_TIERS",
     "VALID_FORMATS",
     "FULL_SUITE_SCENARIOS",
+    "SCENARIO_PRESETS",
     "DEFAULT_SCENARIO_TIERS",
     "TIER_RANK",
     "parse_scenarios",
@@ -46,12 +48,14 @@ __all__ = [
 
 
 def parse_scenarios(raw: str) -> list[ScenarioName]:
-    """解析单个、逗号分隔或 full/all 场景别名。"""
+    """解析单个、逗号分隔、预设别名或 full/all 场景别名。"""
     token = raw.strip().lower()
     if not token:
         raise ValueError("Empty scenario value.")
     if token in ("full", "all"):
         return list(FULL_SUITE_SCENARIOS)
+    if token in SCENARIO_PRESETS:
+        return list(SCENARIO_PRESETS[token])
 
     items = [part.strip().lower() for part in token.split(",") if part.strip()]
     if not items:
@@ -61,14 +65,18 @@ def parse_scenarios(raw: str) -> list[ScenarioName]:
     for item in items:
         if item in ("full", "all"):
             expanded.extend(FULL_SUITE_SCENARIOS)
+        elif item in SCENARIO_PRESETS:
+            expanded.extend(SCENARIO_PRESETS[item])
         else:
             expanded.append(item)
 
     invalid = [item for item in expanded if item not in SCENARIO_BY_NAME]
     if invalid:
         valid_list = ", ".join(VALID_SCENARIOS)
+        preset_list = ", ".join(SCENARIO_PRESETS)
         raise ValueError(
-            f"Invalid scenario(s): {', '.join(invalid)}. Valid scenarios: {valid_list} (or 'full'/'all')."
+            f"Invalid scenario(s): {', '.join(invalid)}. "
+            f"Valid scenarios: {valid_list} (presets: {preset_list}; or 'full'/'all')."
         )
     # 保持顺序去重
     return [SCENARIO_BY_NAME[item] for item in dict.fromkeys(expanded)]
@@ -152,7 +160,11 @@ def validate_args(args: argparse.Namespace) -> ScopeValidationResult:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate codebase-memory-guide invocation arguments.")
-    parser.add_argument("--scenario", required=True, help="Scenario name, comma-separated list, or full/all")
+    parser.add_argument(
+        "--scenario",
+        required=True,
+        help="Scenario name, preset (onboard/cleanup/pre-pr/release), comma-separated list, or full/all",
+    )
     parser.add_argument("--repo", default=".", help="Repository root path (default: .)")
     parser.add_argument("--scope", default=None, help="Optional subdirectory or file scope")
     parser.add_argument("--tier", default=None, help="Evidence tier override: scout|verify|auditor")

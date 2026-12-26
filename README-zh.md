@@ -16,7 +16,7 @@
 
 - **严格只读审查**：本 Skill 仅执行图谱与源码核实，不直接修改代码、删除死代码或移动目录；所有修复、重构与目录整理动作统一输出在 `Next Steps`（可生成 `example/handoff-plan.md`），交由宿主原生编辑工具、`simplify` 或 `open-code-review-delegate` 执行。
 - **需求质量体检、内置需求打磨与 CI Solo 模式**：Phase 0 先只读探查本地栈/`GLOSSARY.md` 与 `list_projects` / `index_status`（`Facts First`，严禁未过门禁前触发 `index_repository`），再对自然语言请求执行目标明确度、维度与覆盖完整度、场景确定性及范围可定界性 4 维体检（显式合法 `<scenario>` 命令豁免）。未达标则暂停扫描，直接执行内置只读访谈 `use-base/demand-shaping-grill.md`（改写自第三方 MIT 授权 skill，版权声明见 `use-base/LICENSE-mattpocock-skills`）；达标请求经 `validate_scope.py`、`check_preflight.py` 后输出 `example/inspection-plan.md` 暂停等待用户确认走哪些场景（`--solo` 跳过确认），最后以 `score_and_gate.py` 与 `validate_report.py` 输出量化健康分与退出码（`0`/`1`/`2`）。
-- **每确认场景 1 子 Agent 并发编排**：支持单场景、逗号分隔多场景或 `full`/`all` 套件（`arch,audit,pattern,coverage,security,test-gap,doc-drift`），由主会话统一检查索引与覆盖率后按“每确认场景 1 个只读子 Agent”并发派发（`references/subagent-handoff.md`），并在主会话聚合去重。
+- **每确认场景 1 子 Agent 并发编排**：支持单场景、逗号分隔多场景、预设别名（`onboard` / `cleanup` / `pre-pr` / `release`）或 `full`/`all` 套件（`arch,audit,pattern,coverage,security,test-gap,doc-drift`），由主会话统一检查索引与覆盖率后按“每确认场景 1 个只读子 Agent”并发派发（`references/subagent-handoff.md`），并在主会话聚合去重。
 - **按需加载与脚本化架构**：`SKILL.md` 负责路由、Evidence Tiers 与护栏；场景清单（`references/scenarios/*.md`）、外源内置基座（`use-base/*.md`）、模板（`example/*.md`）与确定性脚本（`scripts/*.py`）按需加载执行。
 - **明确图谱、文本与运行态边界**：拓扑、调用链、影响面、死代码与复杂度候选走图谱；字面量、CSS/i18n 覆盖率、静态 UI 交互入口与语义反模式以 `scan_literals.py` / `scan_ui_elements.py` / `search_code` / `grep` 为主、图谱去噪为辅；纯业务逻辑 bug 转交 `open-code-review-delegate`，浏览器遮挡与真实 HTTP 响应通过 `Action A8` 交接 QA 实测。
 
@@ -34,6 +34,16 @@
 | `security` | 外部入口到敏感 Sink 调用面、鉴权/校验信任边界审查 | Tier 2 (`Verify`) |
 | `test-gap` | 高扇入/高复杂度/变更核心符号的测试覆盖缺口扫描 | Tier 2 (`Verify`) |
 | `doc-drift` | `README`/`ADR`/`API` 文档声称与真实图谱结构的一致性漂移审查（文档自身质量审查外包给 `md-review`） | 混合 (`Hybrid`) |
+
+### 快捷预设别名（Scenario Presets）
+
+| 预设 | 展开场景 | 默认最高 Tier | 典型时机 |
+|---|---|---|---|
+| `onboard` | `scout,arch` | `auditor` | 新仓库快速摸底、热点、架构边界与遗留概览 |
+| `cleanup` | `arch,audit,doc-drift` | `auditor` | 死代码、孤立节点、遗留架构与文档漂移大扫除 |
+| `pre-pr` | `impact,pattern,test-gap` | `verify` | 改完代码提 PR 前评估影响面、边界遗漏与测试缺口 |
+| `release` | `audit,security,test-gap,doc-drift` | `auditor` | 发版前代码收敛、安全、测试缺口与文档同步 |
+| `full` / `all` | `arch,audit,pattern,coverage,security,test-gap,doc-drift` | `auditor` | 全量深度审查 |
 
 ## 12 个操作交接场景（`references/action-handoffs.md`）
 
@@ -55,7 +65,7 @@
 ## 运行模式与工作流
 
 - **交互模式（默认，覆盖所有非 `--solo` 调用）**：
-  1. **Phase 0 只读事实探针与需求体检门禁**：先轻量探查本地技术栈、`GLOSSARY.md` 与只读 `list_projects` / `index_status`（不写索引、不扫描），随后对自然语言请求进行 4 维质量体检；模糊或覆盖面不足的请求暂停并执行内置只读访谈 `use-base/demand-shaping-grill.md`（显式合法 `<scenario>` 命令豁免）。
+  1. **Phase 0 只读事实探针与需求体检门禁**：先轻量探查本地技术栈、`GLOSSARY.md` 与只读 `list_projects` / `index_status`（不写索引、不扫描），随后对自然语言请求进行 4 维质量体检（`triage_prompt.py` 同时识别 `has_doc_hygiene` 与 `suggested_dual_track`，当请求同时涉及代码图谱与文档过渡残留/最终态文本时，在 `inspection-plan.md` 中自动拆为 CBM 图谱轨道 + 下游 `md-review` 轨道）；模糊或覆盖面不足的请求暂停并执行内置只读访谈 `use-base/demand-shaping-grill.md`（显式合法 `<scenario>` 或预设命令豁免）。
   2. **预检与场景预分配门禁（`example/inspection-plan.md`）**：体检通过后映射候选场景、运行 `validate_scope.py`、`check_preflight.py` 与索引检查，输出含推荐场景、证据级别、`1 Subagent/场景` 方案与边界风险的预分配表，**暂停等待用户确认走哪些场景**后再启动扫描。
   3. **每确认场景 1 子 Agent 执行与收口**：确认后由主会话跑一次 `check_index_coverage` 打包共享快照（`example/subagent-packet.md`），按“**1 个已确认场景 = 1 个只读子 Agent**”并发派发（需运行 `scan_*.py` 或调 CBM MCP 时使用带只读约束的 `self`，仅依赖父会话预取上下文做局部源码核查时才用 `research`），聚合去重后按统一 `P0/P1/P2` 与 `--coverage-gaps` 口径（已全量本地核验的排除路径记 `resolved_locally` 且扣分计 `0`）运行 `score_and_gate.py`，输出主报告、`Next Steps`（`Action A1`–`A12`）与 `CBM-REVIEW-SUMMARY`。
 - **Solo 模式（`--solo`）**：用于 CI / 无头流水线，跳过需求体检与 Phase 0 确认暂停（缺少合法 `<scenario>` 时返回退出码 `2`），直接完成检查与计分，返回退出码 `0`（通过）/ `1`（门禁或报告校验失败）/ `2`（参数或 MCP 错误）。
@@ -63,6 +73,10 @@
 ## 使用示例
 
 ```text
+/codebase-memory-guide onboard
+/codebase-memory-guide cleanup --scope src/
+/codebase-memory-guide pre-pr
+/codebase-memory-guide release --solo --fail-on-p0
 /codebase-memory-guide "扫描所有带交互功能的按钮入口与 API 异常链路" --scope apps/web/
 /codebase-memory-guide scout
 /codebase-memory-guide trace 18765 --scope src/
@@ -96,6 +110,7 @@
 │   └── tests/
 │       ├── __init__.py
 │       ├── _helpers.py
+│       ├── test_doc_contracts.py
 │       ├── test_preflight.py
 │       ├── test_scan_code_shape.py
 │       ├── test_scan_literals.py

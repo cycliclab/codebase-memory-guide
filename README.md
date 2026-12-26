@@ -16,7 +16,7 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 
 - **Strictly Read-Only Inspection**: Never modifies source files, deletes dead code, or moves directories inside the skill. All edit/refactor/reorganization actions are emitted as prioritized **Next Steps** handoffs (`example/handoff-plan.md`, e.g., for host edit tools, `simplify`, or `open-code-review-delegate`).
 - **Pre-Flight Gate, Built-In Demand Shaping & CI Solo Mode**: Runs read-only workspace/MCP/index fact probes first (`Facts First`) and triages natural-language prompts across Target Clarity, Dimension & Coverage Completeness, Scenario Determinacy, and Scope Boundability (`SKILL.md` Phase 0); explicit valid `<scenario>` CLI invocations bypass triage, while underspecified prompts pause before `index_repository`, `example/inspection-plan.md`, or subagents and run the built-in read-only interview in `use-base/demand-shaping-grill.md` (adapted from third-party MIT-licensed skills; notice in `use-base/LICENSE-mattpocock-skills`). Clear prompts validate arguments/scopes (`validate_scope.py`), probe freshness (`check_preflight.py`), present `example/inspection-plan.md` across all interactive invocations and wait for confirmation (`--solo` skips confirmation), then compute health scores/CI exit codes (`score_and_gate.py`, exit `0`/`1`/`2`) and validate outputs (`validate_report.py`).
-- **Per-Scenario Subagent Orchestration**: Supports single scenarios, comma-separated scenarios, or `full`/`all` suite (`arch,audit,pattern,coverage,security,test-gap,doc-drift`), dispatching 1 strictly read-only subagent per confirmed scenario (`references/subagent-handoff.md`) with parent-side index/coverage snapshot sharing and deduplication.
+- **Per-Scenario Subagent Orchestration**: Supports single scenarios, comma-separated scenarios, preset aliases (`onboard`, `cleanup`, `pre-pr`, `release`), or `full`/`all` suite (`arch,audit,pattern,coverage,security,test-gap,doc-drift`), dispatching 1 strictly read-only subagent per confirmed scenario (`references/subagent-handoff.md`) with parent-side index/coverage snapshot sharing and deduplication.
 - **Scenario-Aware On-Demand Loading**: Follows a modular layout (`SKILL.md` router + `references/scenarios/*.md` + `use-base/*.md` built-in external-origin fallbacks + `example/*.md` + `scripts/*.py`) to keep prompt context lean.
 - **Graph vs. Text & Runtime Boundary**: Uses graph topology for structure, call chains, impact, and dead/complex candidates; uses `search_code` / `grep` / `scan_literals.py` / `scan_ui_elements.py` for string literals, CSS/i18n coverage, static UI interaction entry points, and semantic patterns (browser runtime occlusion/HTTP checks are handed off via `Action A8`).
 
@@ -34,6 +34,16 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 | `security` | External entry-to-sink paths, missing auth/validation trust boundaries | Tier 2 (`Verify`) |
 | `test-gap` | High-fan-in/complex/changed core symbols lacking test callers | Tier 2 (`Verify`) |
 | `doc-drift` | Stale `README`/`ADR`/`API` claims vs. actual code graph (document-quality review is delegated to `md-review`) | Hybrid |
+
+### Scenario Presets (Shortcuts)
+
+| Preset | Expanded Scenarios | Default Tier | Typical Use |
+|---|---|---|---|
+| `onboard` | `scout,arch` | `auditor` | Fast repo orientation, hotspots, boundaries & legacy overview |
+| `cleanup` | `arch,audit,doc-drift` | `auditor` | Dead code, isolated nodes, legacy architecture & stale doc claims |
+| `pre-pr` | `impact,pattern,test-gap` | `verify` | Diff blast radius, contract omissions & missing tests |
+| `release` | `audit,security,test-gap,doc-drift` | `auditor` | Pre-release convergence, security, test gaps & doc sync |
+| `full` / `all` | `arch,audit,pattern,coverage,security,test-gap,doc-drift` | `auditor` | Comprehensive multi-scenario sweep |
 
 ## 12 Post-Inspection Action Handoffs (`references/action-handoffs.md`)
 
@@ -55,7 +65,7 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 ## Modes & Workflow
 
 - **Interactive Mode (default — all non-`--solo` invocations)**:
-  1. **Phase 0 Read-Only Fact Probe & Demand-Shaping Gate**: Inspects local stack/`GLOSSARY.md` and read-only `list_projects` / `index_status` first (no `index_repository` or scans), then triages natural-language prompts on Target Clarity, Dimension/Coverage Completeness, Scenario Determinacy, and Scope Boundability. Underspecified requests pause and run the built-in read-only interview `use-base/demand-shaping-grill.md` (explicit valid `<scenario>` commands skip natural-language gating).
+  1. **Phase 0 Read-Only Fact Probe & Demand-Shaping Gate**: Inspects local stack/`GLOSSARY.md` and read-only `list_projects` / `index_status` first (no `index_repository` or scans), then triages natural-language prompts on Target Clarity, Dimension/Coverage Completeness, Scenario Determinacy, and Scope Boundability (`triage_prompt.py` also flags `has_doc_hygiene` and `suggested_dual_track` so mixed code + transitional-prose requests split cleanly into CBM graph scenarios + downstream `md-review` track inside `inspection-plan.md`). Underspecified requests pause and run the built-in read-only interview `use-base/demand-shaping-grill.md` (explicit valid `<scenario>` / preset commands skip natural-language gating).
   2. **Preflight & Pre-Allocation Gate (`example/inspection-plan.md`)**: Once clear, maps verified scenarios, runs `validate_scope.py` + `check_preflight.py` + index freshness checks, prints the filled pre-allocation plan (`1 Subagent` per scenario, risk warnings), and **STOPS for user confirmation** before heavy scanning or spawning workers.
   3. **Per-Scenario Subagent Execution**: Parent shares `check_index_coverage` snapshot (`example/subagent-packet.md`) and dispatches **1 strictly read-only subagent per confirmed scenario** (`self` whenever `scan_*.py` or CBM MCP queries are needed, `research` strictly for parent-supplied source-only checks), deduplicates findings, scores via `score_and_gate.py` with standardized `P0/P1/P2` + `--coverage-gaps` rules (`0` once `excluded`/`stale` paths are `resolved_locally`), and outputs `Next Steps` (`Action A1`–`A12`) + `CBM-REVIEW-SUMMARY`.
 - **Solo Mode (`--solo`)**: Non-interactive CI/headless mode skipping demand shaping and Phase 0 confirmation (`exit 2` without valid `<scenario>`), running inspection + scoring directly, and returning exit code `0` (pass) / `1` (gate or report fail) / `2` (input or MCP error).
@@ -63,6 +73,10 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 ## Usage Examples
 
 ```text
+/codebase-memory-guide onboard
+/codebase-memory-guide cleanup --scope src/
+/codebase-memory-guide pre-pr
+/codebase-memory-guide release --solo --fail-on-p0
 /codebase-memory-guide "scan all interactive buttons/links and check API error paths" --scope apps/web/
 /codebase-memory-guide scout
 /codebase-memory-guide trace 18765 --scope src/
@@ -96,6 +110,7 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 │   └── tests/
 │       ├── __init__.py
 │       ├── _helpers.py
+│       ├── test_doc_contracts.py
 │       ├── test_preflight.py
 │       ├── test_scan_code_shape.py
 │       ├── test_scan_literals.py
