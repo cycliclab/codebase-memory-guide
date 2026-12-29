@@ -7,7 +7,7 @@ metadata:
   author: cycliclab
   version: "1.4.0"
   category: code-intelligence
-  related_skills: [open-code-review-delegate, ask-matt, gstack-router, tdd, prior-art, md-review, openspec-sync-specs, openspec-update-change, reverse-skill-router, dev-quick-test, simplify, ponytail, ponytail-review, archify, project-cairn, oil-ui, impeccable, ui-ux-pro-max, design-taste-frontend, modern-web-guidance, chrome-extensions]
+  related_skills: [code-review, ask-matt, gstack-router, pstack-router, tdd, prior-art, md-review, openspec, reverse-skill-router, simplify, no-prose, no-comments, archify, project-cairn, frontend-design, impeccable, emil-design-eng, web-design-guidelines, react-best-practices, composition-patterns, react-view-transitions, vue-antfu, shadcn, ui-ux-pro-max, modern-web-guidance, chrome-extensions]
 ---
 
 # Codebase Memory Guide (codebase-memory-mcp)
@@ -46,14 +46,14 @@ Load only the matching checklist under `references/scenarios/<scenario>.md` when
 Finish an Inspection Scenario first, then load `references/action-handoffs.md` on demand for chains, AGY dispatch, and contracts (`A1`-`A12`):
 
 - **A1** Directory cleanup, monolith file splits & architecture alignment
-- **A2** Function polish (split long, inline tiny `fan_in=1`, param objects, clones)
+- **A2** Function polish (split long, inline tiny `fan_in=1`, param objects, clones; `simplify` + `no-comments`)
 - **A3** Hardcoded constants (`const.*`/`config.*`) & `.env` extraction
-- **A4** UI / CSS token / copy redesign (`references/a4-ui-rules.md`)
-- **A5** Dead code removal & semantic bug review (`open-code-review-delegate`)
+- **A4** UI / CSS token / copy redesign — stack-specialized (`A4-react`/`A4-vue`/`A4-web`/`A4-ext` + `A4-visual`; `references/a4-ui-rules.md`)
+- **A5** Dead code removal & semantic bug review (`code-review` / `pstack-router (interrogate)` + `no-comments`)
 - **A6** Deep-module refactoring, decoupling & type convergence
 - **A7** Complex bug triage & root-cause fix
 - **A8** Test-gap closure & runtime QA (`rpa-wsl devtools` / Playwright)
-- **A9** Documentation & spec sync (`md-review` per-document + `openspec`)
+- **A9** Documentation & spec sync (`md-review` per-document + `no-prose` + `openspec`)
 - **A10** Security hardening & protocol/exploit review
 - **A11** Shared-lib deduplication & modernization
 - **A12** Live architecture diagramming & project memory
@@ -85,7 +85,7 @@ Never edit source files, delete dead code, or move directories inside this skill
 1. **Phase 0 — Triage, Probe & Plan Gate** (`Facts First, Zero Silent Assumptions`):
    - Run `scripts/triage_prompt.py --prompt "<raw prompt>"` (hint only). Explicit valid `<scenario>` and `--solo` bypass natural-language triage.
    - **Pure document-quality intent** (no doc-vs-code claim) -> **STOP** and recommend `/md-review <path> [scenario]`; never map to `doc-drift` or emulate `md-review`.
-   - **Mixed code + doc-hygiene intent** (`suggested_dual_track: true` in `triage_prompt.py`, e.g., dead code/isolated nodes + stale/transitional prose) -> split explicitly in `example/inspection-plan.md` into Track 1 (CBM graph scenarios such as `audit,doc-drift`) and Track 2 (downstream `md-review` / final-state prose cleanup). Never emulate `md-review`.
+   - **Mixed code + doc-hygiene intent** (`suggested_dual_track: true` in `triage_prompt.py`) -> split in `example/inspection-plan.md` into Track 1 (CBM scenarios like `audit,doc-drift`) and Track 2 (downstream `md-review` prose cleanup); never emulate `md-review`.
    - Silently inspect local workspace/`GLOSSARY.md`/`docs/adr/` and optional read-only `list_projects` + `index_status`. Do **not** run `index_repository`, `scan_*.py`, `query_graph`, or subagents yet.
    - If natural-language triage fails (Target Clarity, Dimension/Coverage, Scenario Determinacy, Scope Boundability), **STOP** and run the built-in read-only interview `use-base/demand-shaping-grill.md`.
    - Once clear: run `scripts/validate_scope.py` + `scripts/check_preflight.py`, probe MCP/index freshness (`MCP_OFFLINE` aborts `--solo`/`Auditor` with exit `2`), print `example/inspection-plan.md`, and **STOP** (`--solo` skips plan print & STOP).
@@ -108,7 +108,7 @@ Never edit source files, delete dead code, or move directories inside this skill
 4. **Scoping & dialect traps**: `get_architecture` aspects `system_structure`/`cycles` ignore/forbid `path`; see `references/guardrails-v0.11.md` for pagination, coverage codes, and Cypher traps (`Module.lines=0`, `File-[:IMPORTS]->Module`, single-edge `NOT EXISTS`).
 5. **Graph, text & runtime boundary**:
    - Literals & UI declarations -> `scan_literals.py` / `scan_ui_elements.py` / `search_code`; Python AST shape/weak types -> `scan_code_shape.py`.
-   - Pure logic bugs -> `open-code-review-delegate`; runtime DOM occlusion / live HTTP checks -> `Action A8` (`rpa-wsl devtools` / Playwright).
+   - Pure logic bugs -> `code-review` / `pstack-router (interrogate)`; runtime DOM occlusion / live HTTP checks -> `Action A8` (`rpa-wsl devtools` / Playwright).
 
 ## Error Handling
 

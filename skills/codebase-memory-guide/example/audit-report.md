@@ -36,8 +36,8 @@
 ## Next Steps (Action Handoffs — Read-Only Boundary)
 
 > Select matching Action Scenarios (`A1`-`A12` in `references/action-handoffs.md`) by scenario & finding type:
-- **P0 (Do first)**: `<concrete action>` — Recommended Action / skill: `<e.g. Action A10 / A7 / A5; for diff review use open-code-review-delegate via ocr delegate preview --format json & ocr delegate rule --format json <files>>`
-- **P1 (Recommended)**: `<concrete action>` — Recommended Action / skill: `<e.g. Action A5 host edit tools (delete after zero-inbound re-check) | Action A2 simplify | Action A1 git mv>`
+- **P0 (Do first)**: `<concrete action>` — Recommended Action / skill: `<e.g. Action A10 / A7 / A5; for diff/semantic review use code-review or pstack-router (interrogate)>`
+- **P1 (Recommended)**: `<concrete action>` — Recommended Action / skill: `<e.g. Action A5 host edit tools + no-comments (delete after zero-inbound re-check) | Action A2 simplify + no-comments | Action A1 git mv>`
 - **P2 (Optional / Follow-up)**: Re-run `/codebase-memory-guide impact <base_branch>` after applying changes to verify no new cycles or dangling refs.
 
 ---

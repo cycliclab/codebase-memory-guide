@@ -14,7 +14,7 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 
 ## Key Principles
 
-- **Strictly Read-Only Inspection**: Never modifies source files, deletes dead code, or moves directories inside the skill. All edit/refactor/reorganization actions are emitted as prioritized **Next Steps** handoffs (`example/handoff-plan.md`, e.g., for host edit tools, `simplify`, or `open-code-review-delegate`).
+- **Strictly Read-Only Inspection**: Never modifies source files, deletes dead code, or moves directories inside the skill. All edit/refactor/reorganization actions are emitted as prioritized **Next Steps** handoffs (`example/handoff-plan.md`, e.g., for host edit tools, `simplify`, `code-review`, or `pstack-router (interrogate)`).
 - **Pre-Flight Gate, Built-In Demand Shaping & CI Solo Mode**: Runs read-only workspace/MCP/index fact probes first (`Facts First`) and triages natural-language prompts across Target Clarity, Dimension & Coverage Completeness, Scenario Determinacy, and Scope Boundability (`SKILL.md` Phase 0); explicit valid `<scenario>` CLI invocations bypass triage, while underspecified prompts pause before `index_repository`, `example/inspection-plan.md`, or subagents and run the built-in read-only interview in `use-base/demand-shaping-grill.md` (adapted from third-party MIT-licensed skills; notice in `use-base/LICENSE-mattpocock-skills`). Clear prompts validate arguments/scopes (`validate_scope.py`), probe freshness (`check_preflight.py`), present `example/inspection-plan.md` across all interactive invocations and wait for confirmation (`--solo` skips confirmation), then compute health scores/CI exit codes (`score_and_gate.py`, exit `0`/`1`/`2`) and validate outputs (`validate_report.py`).
 - **Per-Scenario Subagent Orchestration**: Supports single scenarios, comma-separated scenarios, preset aliases (`onboard`, `cleanup`, `pre-pr`, `release`), or `full`/`all` suite (`arch,audit,pattern,coverage,security,test-gap,doc-drift`), dispatching 1 strictly read-only subagent per confirmed scenario (`references/subagent-handoff.md`) with parent-side index/coverage snapshot sharing and deduplication.
 - **Scenario-Aware On-Demand Loading**: Follows a modular layout (`SKILL.md` router + `references/scenarios/*.md` + `use-base/*.md` built-in external-origin fallbacks + `example/*.md` + `scripts/*.py`) to keep prompt context lean.
@@ -50,16 +50,16 @@ Scenario-aware, read-only code intelligence skill for [codebase-memory-mcp](http
 | ID | Action | Downstream Skill Chain |
 |---|---|---|
 | `A1` | Directory cleanup, monolith file splits & architecture alignment | `prior-art` -> [in-session `use-base` interview] -> host edit tools / `git mv` -> `impact` |
-| `A2` | Function polish (split long, inline tiny `fan_in=1`, param objects, clones) | `simplify` / `ponytail` -> `impact` |
+| `A2` | Function polish (split long, inline tiny `fan_in=1`, param objects, clones) | `simplify` + `no-comments` -> `impact` |
 | `A3` | Extract constants (`const.*`/`config.*`) & `.env` params | host edit tools -> `simplify` -> `impact` |
-| `A4` | UI / CSS / copy redesign | `design-taste-frontend` / `impeccable` / `oil-ui` / `ui-ux-pro-max` (+ `modern-web-guidance` / `chrome-extensions`) -> `simplify` -> `impact` |
-| `A5` | Dead code removal & semantic diff review | host edit tools / `open-code-review-delegate` / `ponytail-review` |
+| `A4` | UI / CSS / copy redesign (stack-specialized) | `A4-react` (`react-best-practices` + `composition-patterns` [+ `react-view-transitions` / `shadcn`]) / `A4-vue` (`vue-antfu`) / `A4-web` (`modern-web-guidance`) / `A4-ext` (`chrome-extensions`) + `A4-visual` (`frontend-design` / `impeccable` / `emil-design-eng`; lookup: `ui-ux-pro-max`) + `web-design-guidelines` -> `simplify` + `no-comments` -> `impact` |
+| `A5` | Dead code removal & semantic diff review | host edit tools + `no-comments` / `code-review` / `pstack-router` (`interrogate`) |
 | `A6` | Deep-module refactoring, decoupling & type convergence | [in-session `use-base` interview] -> `ask-matt` (`improve-codebase-architecture` / `codebase-design` / `domain-modeling`) -> `tdd` -> `impact` |
-| `A7` | Complex bug triage & root-cause fix | `ask-matt` (`diagnosing-bugs`) -> `tdd` -> `open-code-review-delegate` |
-| `A8` | Test-gap closure & QA verification | `gstack-router` (`test-audit` / `qa`) / `tdd` / `rpa-wsl devtools` (or Playwright E2E) (+ `dev-quick-test`) |
-| `A9` | Documentation & spec sync | `md-review` (per-document read-only `--format summary`) + host edit tools (+ `openspec-sync-specs` / `openspec-update-change`) -> `doc-drift` |
+| `A7` | Complex bug triage & root-cause fix | `ask-matt` (`diagnosing-bugs`) -> `tdd` -> `code-review` / `pstack-router` (`interrogate`) |
+| `A8` | Test-gap closure & QA verification | `gstack-router` (`test-audit` / `qa`) / `tdd` / `rpa-wsl devtools` (or Playwright E2E) [+ `pstack-router` (`create-verification-skill`); CLI: `dev-quick-test`] |
+| `A9` | Documentation & spec sync | `md-review` (per-document read-only `--format summary`) + host edit tools + `no-prose` [+ project-local `openspec` subskills] -> `doc-drift` |
 | `A10` | Security hardening & deep protocol review | `reverse-skill-router` + `gstack-router` (`careful` / `guard`) |
-| `A11` | Shared-lib deduplication & modernization | `gstack-router` (`deslop-shared-libs` / `modernize`) / `modern-web-guidance` (`legacy-scan`) -> `simplify` -> `impact` |
+| `A11` | Shared-lib deduplication & modernization | `gstack-router` (`deslop-shared-libs` / `modernize`) / `modern-web-guidance` (`legacy-scan`) -> `simplify` + `no-comments` -> `impact` |
 | `A12` | Live architecture diagramming & project memory | `archify` + `project-cairn` |
 
 ## Modes & Workflow

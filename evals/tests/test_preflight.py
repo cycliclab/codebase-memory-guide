@@ -93,6 +93,117 @@ class TestCheckPreflight(unittest.TestCase):
         self.assertNotIn("gemini-multi", src)
         self.assertNotIn('"profiles" / "4"', src)
 
+    def test_frontend_stack_react_next_shadcn(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            app_dir = repo / "apps" / "web"
+            app_dir.mkdir(parents=True)
+            (app_dir / "package.json").write_text(
+                json.dumps(
+                    {
+                        "dependencies": {
+                            "react": "^19.0.0",
+                            "next": "^15.0.0",
+                            "@radix-ui/react-dialog": "^1.1.0",
+                        },
+                        "devDependencies": {
+                            "tailwindcss": "^4.0.0",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (app_dir / "components.json").write_text('{"style": "new-york"}', encoding="utf-8")
+
+            res = run_cli("check_preflight.py", "--repo", str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            stack = json.loads(res.stdout)["frontend_stack"]
+            self.assertEqual(stack["primary"], "react")
+            self.assertTrue(stack["has_shadcn"])
+            self.assertEqual(stack["recommended_a4_track"], "A4-react")
+            self.assertEqual(stack["tracks"], ["A4-react"])
+            for dep in ("react", "next", "tailwindcss", "shadcn"):
+                self.assertIn(dep, stack["frameworks"])
+
+    def test_frontend_stack_vue_nuxt_pinia(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "package.json").write_text(
+                json.dumps(
+                    {
+                        "dependencies": {
+                            "vue": "^3.5.0",
+                            "nuxt": "^3.14.0",
+                            "pinia": "^2.2.0",
+                        },
+                        "devDependencies": {
+                            "unocss": "^0.63.0",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            res = run_cli("check_preflight.py", "--repo", str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            stack = json.loads(res.stdout)["frontend_stack"]
+            self.assertEqual(stack["primary"], "vue")
+            self.assertFalse(stack["has_shadcn"])
+            self.assertEqual(stack["recommended_a4_track"], "A4-vue")
+            self.assertEqual(stack["tracks"], ["A4-vue"])
+            self.assertEqual(stack["frameworks"], ["vue", "nuxt", "pinia", "unocss"])
+
+    def test_frontend_stack_chrome_mv3_extension(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            ext_dir = repo / "extension"
+            ext_dir.mkdir(parents=True)
+            (ext_dir / "manifest.json").write_text(
+                json.dumps({"manifest_version": 3, "name": "Demo Ext", "version": "1.0.0"}),
+                encoding="utf-8",
+            )
+            (ext_dir / "popup.html").write_text("<html><body>Popup</body></html>\n", encoding="utf-8")
+
+            res = run_cli("check_preflight.py", "--repo", str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            stack = json.loads(res.stdout)["frontend_stack"]
+            self.assertEqual(stack["primary"], "vanilla-web")
+            self.assertFalse(stack["has_shadcn"])
+            self.assertEqual(stack["recommended_a4_track"], "A4-ext")
+            self.assertEqual(stack["tracks"], ["A4-ext", "A4-web"])
+            self.assertIn("chrome-extension", stack["frameworks"])
+
+    def test_frontend_stack_vanilla_html_css(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "index.html").write_text("<!doctype html><html></html>\n", encoding="utf-8")
+            (repo / "styles.css").write_text("body { margin: 0; }\n", encoding="utf-8")
+
+            res = run_cli("check_preflight.py", "--repo", str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            stack = json.loads(res.stdout)["frontend_stack"]
+            self.assertEqual(stack["primary"], "vanilla-web")
+            self.assertEqual(stack["frameworks"], [])
+            self.assertFalse(stack["has_shadcn"])
+            self.assertEqual(stack["recommended_a4_track"], "A4-web")
+            self.assertEqual(stack["tracks"], ["A4-web"])
+
+    def test_frontend_stack_pure_backend_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "main.py").write_text("def main():\n    return 0\n", encoding="utf-8")
+            (repo / "node_modules").mkdir()
+            (repo / "node_modules" / "ignored.html").write_text("<html></html>\n", encoding="utf-8")
+
+            res = run_cli("check_preflight.py", "--repo", str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            stack = json.loads(res.stdout)["frontend_stack"]
+            self.assertEqual(stack["primary"], "none")
+            self.assertEqual(stack["frameworks"], [])
+            self.assertFalse(stack["has_shadcn"])
+            self.assertEqual(stack["recommended_a4_track"], "none")
+            self.assertEqual(stack["tracks"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

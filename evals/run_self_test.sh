@@ -177,7 +177,7 @@ if [ "$SUMMARY_ERR" -eq 0 ] \
    && grep -q "LICENSE-mattpocock-skills" "$SKILL_DIR/use-base/demand-shaping-grill.md" \
    && ! grep -rq "demand-shaping-handoff" "$SKILL_DIR" \
    && ! grep -rqE "serena|cbm2serena" "$SKILL_DIR" "$REPO_DIR/README.md" "$REPO_DIR/README-zh.md" \
-   && ! grep -rqE "mattpocock-skills:|gstack:|/ponytail-review|\bwizard\b" "$SKILL_DIR" "$REPO_DIR/README.md" "$REPO_DIR/README-zh.md" \
+   && ! grep -rqE "mattpocock-skills:|gstack:|\bwizard\b|\bponytail(-review)?\b|open-code-review-delegate|design-taste-frontend|\boil-ui\b" "$SKILL_DIR" "$REPO_DIR/README.md" "$REPO_DIR/README-zh.md" \
    && ! grep -qE "11 action handoffs|11 个操作交接" "$SKILL_DIR/agents/openai.yaml" "$REPO_DIR/README.md" "$REPO_DIR/README-zh.md" \
    && grep -q "12 action handoffs" "$SKILL_DIR/agents/openai.yaml" \
    && ! grep -q "Tier 2 / Tier 3" "$REPO_DIR/README.md" "$REPO_DIR/README-zh.md" \
@@ -197,7 +197,18 @@ if [ "$SUMMARY_ERR" -eq 0 ] \
    && grep -q "Pure document-quality intent" "$SKILL_DIR/SKILL.md" \
    && grep -q "use-base/demand-shaping-grill.md" "$SKILL_DIR/SKILL.md" \
    && ! grep -q "Single-Agent" "$SKILL_DIR/example/inspection-plan.md" \
-   && grep -q "open-code-review-delegate" "$SKILL_DIR/SKILL.md" \
+   && grep -q "code-review" "$SKILL_DIR/SKILL.md" \
+   && grep -q "pstack-router" "$SKILL_DIR/SKILL.md" \
+   && grep -q "no-prose" "$SKILL_DIR/SKILL.md" \
+   && grep -q "no-comments" "$SKILL_DIR/SKILL.md" \
+   && grep -q "A4-react" "$SKILL_DIR/SKILL.md" \
+   && grep -q "A4-vue" "$SKILL_DIR/SKILL.md" \
+   && grep -q "frontend-design" "$SKILL_DIR/SKILL.md" \
+   && grep -q "emil-design-eng" "$SKILL_DIR/SKILL.md" \
+   && grep -q "web-design-guidelines" "$SKILL_DIR/SKILL.md" \
+   && grep -q "react-best-practices" "$SKILL_DIR/SKILL.md" \
+   && grep -q "A4-react" "$SKILL_DIR/references/a4-ui-rules.md" \
+   && grep -q "A4-vue" "$SKILL_DIR/references/a4-ui-rules.md" \
    && ! grep -qE "open-code-review([^-\w]|$)" "$SKILL_DIR/SKILL.md" "$SKILL_DIR/references/action-handoffs.md" "$SKILL_DIR"/example/*.md "$SKILL_DIR"/references/scenarios/*.md; then
   ok "CBM-REVIEW-SUMMARY tail placement, Modes/STOP gate, delegate alignment, count consistency & leak scan verified"
 else

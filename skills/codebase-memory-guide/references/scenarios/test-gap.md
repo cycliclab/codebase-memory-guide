@@ -32,4 +32,4 @@ Default Evidence Tier: **Tier 2 (`Verify`)** — upgrade to **Tier 3 (`Auditor`)
 ## 5. Output & Next Steps
 
 - Fill `example/audit-report.md` ranking untested hotspots by fan-in, complexity, and change risk.
-- **Next Steps**: hand off prioritized test targets via **Action A8** (`references/action-handoffs.md` -> `gstack-router` (`test-audit` / `qa`) / `tdd` [+ `dev-quick-test`]).
+- **Next Steps**: hand off prioritized test targets via **Action A8** (`references/action-handoffs.md` -> `gstack-router` (`test-audit` / `qa`) / `tdd` / `rpa-wsl devtools` [+ `pstack-router` (`create-verification-skill`); CLI: `dev-quick-test`]).

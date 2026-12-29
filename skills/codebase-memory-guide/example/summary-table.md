@@ -8,7 +8,7 @@
 | Index Status | `<freshness / indexed_at>` |
 | Coverage Gaps | `N` (`<none or paths; matches Coverage gaps: N below>`) |
 | Findings (P0 / P1 / P2) | `N / N / N` |
-| Top Action Handoff | `<e.g. Action A5: host edit tools (delete after zero-inbound re-check) / open-code-review-delegate>` |
+| Top Action Handoff | `<e.g. Action A5: host edit tools + no-comments (delete after zero-inbound re-check) / code-review / pstack-router (interrogate)>` |
 
 CBM-REVIEW-SUMMARY
 Project: <project_name> | Scenario: <scenario> | P0: N | Coverage gaps: N | Actions: N | Generated: <timestamp>

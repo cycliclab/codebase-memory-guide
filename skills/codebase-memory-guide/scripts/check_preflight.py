@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -18,6 +19,9 @@ from _internal.contracts import (  # noqa: E402
     EXIT_INPUT_ERROR,
     EXIT_OK,
     SKIP_DIRS,
+    A4TrackName,
+    FrontendStackInfo,
+    FrontendStackName,
     IndexFreshnessCheck,
     McpConfigInfo,
     PreflightResult,
@@ -220,6 +224,222 @@ def evaluate_index_freshness(
     }
 
 
+_KNOWN_FRONTEND_DEPS: tuple[str, ...] = (
+    "react",
+    "next",
+    "vue",
+    "nuxt",
+    "pinia",
+    "unocss",
+    "tailwindcss",
+)
+_VANILLA_WEB_EXTS: frozenset[str] = frozenset({".html", ".css"})
+
+
+def _read_json_dict(path: Path) -> dict[str, object] | None:
+    """安全读取 JSON 对象文件，解析失败或非对象时返回 None。"""
+    try:
+        raw = path.read_text(encoding="utf-8", errors="replace")
+        data = json.loads(raw)
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _has_skipped_part(path: Path, repo: Path) -> bool:
+    """判断相对路径是否包含 SKIP_DIRS 中的任意目录段。"""
+    try:
+        rel_parts = path.relative_to(repo).parts[:-1]
+    except ValueError:
+        return True
+    return any(part in SKIP_DIRS for part in rel_parts)
+
+
+def _collect_package_json_paths(repo: Path, max_files: int = 10) -> list[Path]:
+    """按确定性顺序收集根目录及浅层子包的 package.json（最多 max_files 个）。"""
+    candidates: list[Path] = [
+        repo / "package.json",
+        repo / "frontend" / "package.json",
+        repo / "web" / "package.json",
+    ]
+    for parent_name in ("apps", "packages"):
+        parent_dir = repo / parent_name
+        if parent_dir.is_dir():
+            for child in sorted(parent_dir.iterdir(), key=lambda p: p.name):
+                if child.is_dir() and child.name not in SKIP_DIRS:
+                    candidates.append(child / "package.json")
+
+    found: list[Path] = []
+    seen: set[Path] = set()
+    for candidate in candidates:
+        if len(found) >= max_files:
+            break
+        if candidate in seen or not candidate.is_file():
+            continue
+        if _has_skipped_part(candidate, repo):
+            continue
+        seen.add(candidate)
+        found.append(candidate)
+    return found
+
+
+def _has_components_json(repo: Path, package_paths: list[Path]) -> bool:
+    """检测仓库根目录或已发现子包目录是否存在 components.json。"""
+    candidate_dirs: list[Path] = [repo, repo / "frontend", repo / "web"]
+    candidate_dirs.extend(pkg.parent for pkg in package_paths)
+    for parent_name in ("apps", "packages"):
+        parent_dir = repo / parent_name
+        if parent_dir.is_dir():
+            for child in sorted(parent_dir.iterdir(), key=lambda p: p.name):
+                if child.is_dir() and child.name not in SKIP_DIRS:
+                    candidate_dirs.append(child)
+
+    seen: set[Path] = set()
+    for directory in candidate_dirs:
+        if directory in seen:
+            continue
+        seen.add(directory)
+        if (directory / "components.json").is_file():
+            return True
+    return False
+
+
+def _has_chrome_extension_manifest(repo: Path) -> bool:
+    """检测根目录或浅层子目录是否存在含 manifest_version 的 manifest.json。"""
+    candidates: list[Path] = [repo / "manifest.json"]
+    try:
+        top_entries = sorted(repo.iterdir(), key=lambda p: p.name)
+    except OSError:
+        top_entries = []
+
+    for child in top_entries:
+        if not child.is_dir() or child.name in SKIP_DIRS:
+            continue
+        candidates.append(child / "manifest.json")
+        if child.name in {"apps", "packages"}:
+            try:
+                sub_entries = sorted(child.iterdir(), key=lambda p: p.name)
+            except OSError:
+                sub_entries = []
+            for sub in sub_entries:
+                if sub.is_dir() and sub.name not in SKIP_DIRS:
+                    candidates.append(sub / "manifest.json")
+
+    for manifest_path in candidates:
+        if not manifest_path.is_file():
+            continue
+        data = _read_json_dict(manifest_path)
+        if data is not None and data.get("manifest_version") is not None:
+            return True
+    return False
+
+
+def _has_vanilla_web_files(repo: Path) -> bool:
+    """快速探测仓库中是否存在非忽略目录下的 .html / .css 前端文件。"""
+    for _, dirs, files in os.walk(repo):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in files:
+            if Path(name).suffix.lower() in _VANILLA_WEB_EXTS:
+                return True
+    return False
+
+
+def detect_frontend_stack(repo: Path) -> FrontendStackInfo:
+    """只读确定性探测仓库前端技术栈、shadcn 特征与推荐 A4 子轨。"""
+    package_paths = _collect_package_json_paths(repo, max_files=10)
+    all_deps: set[str] = set()
+    for pkg_path in package_paths:
+        data = _read_json_dict(pkg_path)
+        if data is None:
+            continue
+        for section in ("dependencies", "devDependencies"):
+            deps_obj = data.get(section)
+            if isinstance(deps_obj, dict):
+                all_deps.update(str(k) for k in deps_obj.keys())
+
+    frameworks: list[str] = [dep for dep in _KNOWN_FRONTEND_DEPS if dep in all_deps]
+
+    has_react = "react" in all_deps or "next" in all_deps
+    has_vue = "vue" in all_deps or "nuxt" in all_deps
+    has_radix = any(dep.startswith("@radix-ui/") for dep in all_deps)
+    has_base_ui = any(dep.startswith("@base-ui-components/") for dep in all_deps)
+    has_shadcn_dep = any(
+        dep in {"shadcn", "shadcn-ui"} or dep.startswith("@shadcn/") for dep in all_deps
+    )
+    has_components = _has_components_json(repo, package_paths)
+    has_shadcn = has_components or (has_react and (has_radix or has_base_ui or has_shadcn_dep))
+    if has_shadcn and "shadcn" not in frameworks:
+        frameworks.append("shadcn")
+
+    has_chrome_ext = _has_chrome_extension_manifest(repo)
+    if has_chrome_ext:
+        frameworks.append("chrome-extension")
+
+    has_vanilla_web = (not has_react and not has_vue) and _has_vanilla_web_files(repo)
+
+    tracks: list[A4TrackName] = []
+    if has_chrome_ext:
+        tracks.append("A4-ext")
+    if has_react:
+        tracks.append("A4-react")
+    if has_vue:
+        tracks.append("A4-vue")
+    if has_vanilla_web:
+        tracks.append("A4-web")
+
+    primary: FrontendStackName
+    if has_react:
+        primary = "react"
+    elif has_vue:
+        primary = "vue"
+    elif has_vanilla_web:
+        primary = "vanilla-web"
+    else:
+        primary = "none"
+
+    recommended_a4_track: A4TrackName
+    if has_chrome_ext:
+        recommended_a4_track = "A4-ext"
+    elif has_react:
+        recommended_a4_track = "A4-react"
+    elif has_vue:
+        recommended_a4_track = "A4-vue"
+    elif has_vanilla_web:
+        recommended_a4_track = "A4-web"
+    else:
+        recommended_a4_track = "none"
+
+    return {
+        "primary": primary,
+        "frameworks": frameworks,
+        "has_shadcn": has_shadcn,
+        "recommended_a4_track": recommended_a4_track,
+        "tracks": tracks,
+    }
+
+
+def run_preflight(
+    repo: Path,
+    *,
+    indexed_at: str | None = None,
+    watch: bool = False,
+    exclude_dirs: list[str] | None = None,
+) -> PreflightResult:
+    """执行 Phase 0 完整本地前置探针并返回结构化结果。"""
+    repo_info = collect_repo_freshness(repo, exclude_dirs=exclude_dirs)
+    return {
+        "repo": str(repo),
+        "mcp": detect_mcp_config(repo),
+        "git_and_fs": repo_info,
+        "index_check": evaluate_index_freshness(
+            repo_info["repo_latest_at"],
+            indexed_at,
+            watch=watch,
+        ),
+        "frontend_stack": detect_frontend_stack(repo),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Preflight check for codebase-memory-mcp & repo freshness.")
     parser.add_argument("--repo", default=".", help="Repository root path (default: .)")
@@ -233,17 +453,12 @@ def main() -> int:
         emit_error(f"Repository root does not exist or is not a directory: {args.repo}")
         return EXIT_INPUT_ERROR
 
-    repo_info = collect_repo_freshness(repo, exclude_dirs=args.exclude_dir)
-    payload: PreflightResult = {
-        "repo": str(repo),
-        "mcp": detect_mcp_config(repo),
-        "git_and_fs": repo_info,
-        "index_check": evaluate_index_freshness(
-            repo_info["repo_latest_at"],
-            args.indexed_at,
-            watch=(args.watch == "true"),
-        ),
-    }
+    payload = run_preflight(
+        repo,
+        indexed_at=args.indexed_at,
+        watch=(args.watch == "true"),
+        exclude_dirs=args.exclude_dir,
+    )
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return EXIT_OK
 

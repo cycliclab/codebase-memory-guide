@@ -5,6 +5,10 @@
 ### Added
 - Scenario preset aliases `SCENARIO_PRESETS` (`onboard`, `cleanup`, `pre-pr`, `release`) in `scripts/_internal/contracts.py` and `scripts/validate_scope.py`, plus matching tables/examples in `SKILL.md`, `references/workflow-details.md`, `README.md`, and `README-zh.md`.
 - Dual-track mixed-request triage in `scripts/triage_prompt.py` (`DOC_HYGIENE_TERMS_RE`, `has_doc_hygiene`, `suggested_dual_track`) and optional section `2b` in `example/inspection-plan.md` to split code-graph checks from downstream `md-review` final-state/transitional prose cleanup without emulating `md-review`.
+- Stack-specialized Action A4 UI routing matrix in `references/a4-ui-rules.md` §4 (`A4-react` / `A4-vue` / `A4-web` / `A4-ext` driven by `check_preflight.py` `frontend_stack.recommended_a4_track` & `has_shadcn`, orthogonal `A4-visual` workflow `frontend-design` / `impeccable` / `emil-design-eng`, and `web-design-guidelines` audit gate) plus `Frontend Stack` / `Recommended A4 Track` fields in `example/inspection-plan.md`.
+
+### Changed
+- Deduplicated downstream skill handoffs and aligned AGY dispatch topology across `SKILL.md`, `references/action-handoffs.md`, `references/scenarios/*.md`, `example/*.md`, `README.md`, `README-zh.md`, and `evals/run_self_test.sh`: retired `open-code-review-delegate`, `ponytail`, `ponytail-review`, `design-taste-frontend`, and `oil-ui` in favor of `code-review`, `pstack-router` (`interrogate`, `create-verification-skill`), `no-prose`, `no-comments`, project-local `openspec` subskills, and explicit CLI classification (`rpa-wsl devtools`, `knip`, `dev-quick-test`).
 
 ## [1.4.0] - 2026-12-22
 

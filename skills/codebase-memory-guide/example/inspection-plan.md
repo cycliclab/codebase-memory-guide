@@ -11,6 +11,7 @@ Fill in this template during Phase 0 **only after the prompt passes the 4-dimens
 - **MCP Status**: `<Online (list_projects OK) | Offline>` | **MCP Configured**: `<Yes/No>`
 - **Index Status**: `<status>` | **Indexed At**: `<indexed_at>` | **Repo Latest**: `<repo_latest_at>`
 - **Index Freshness**: `<fresh | possibly_stale_watch_active | stale | unknown>` | **Watcher**: `<watch>`
+- **Frontend Stack**: `<frontend_stack.framework or none>` | **Recommended A4 Track**: `<A4-react | A4-vue | A4-web | A4-ext | N/A>` (`has_shadcn=<true|false>`)
 - **Dispatch Policy**: `<1 strictly read-only Subagent per confirmed scenario (N recommended)>`
 
 ### 2. Recommended Scenarios Pre-Allocation
@@ -32,6 +33,6 @@ Fill in this template during Phase 0 **only after the prompt passes the 4-dimens
 - This inspection is **strictly read-only**; no source files, symbols, or directories will be modified.
 - Any `partial`, `skipped`, `excluded`, or `stale` paths from `check_index_coverage` will be verified via direct local reads/greps before negative claims.
 - Static AST and lexical scans cannot measure browser-computed CSS occlusion (`z-index`/`boundingBox`), runtime conditional visibility, or live HTTP API responsiveness; any such UI metrics will be labeled `Static Heuristic (Needs Browser Verification)` for downstream browser QA (`Action A8`).
-- Pure semantic business-logic bugs outside AST/call-graph reach are flagged for handoff to `open-code-review-delegate`.
+- Pure semantic business-logic bugs outside AST/call-graph reach are flagged for handoff to `code-review` / `pstack-router (interrogate)`.
 
 Confirm which scenarios to run? (reply `y` to run all `Recommended` scenarios with 1 read-only subagent per scenario, or specify which scenarios/scopes/tiers to run or skip)

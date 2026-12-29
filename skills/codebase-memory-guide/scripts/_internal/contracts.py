@@ -23,6 +23,8 @@ GradeName = Literal["Excellent", "Good", "Passing", "Failing"]
 RiskLevel = Literal["Low", "Medium", "High", "Critical"]
 FreshnessStatus = Literal["fresh", "stale", "possibly_stale_watch_active", "unknown"]
 TriageRoute = Literal["explicit_cli", "md_review", "agent_triage"]
+FrontendStackName = Literal["react", "vue", "vanilla-web", "none"]
+A4TrackName = Literal["A4-react", "A4-vue", "A4-web", "A4-ext", "none"]
 
 EXIT_OK = 0
 EXIT_GATE_FAIL = 1
@@ -147,11 +149,20 @@ class IndexFreshnessCheck(TypedDict):
     reason: str
 
 
+class FrontendStackInfo(TypedDict):
+    primary: FrontendStackName
+    frameworks: list[str]
+    has_shadcn: bool
+    recommended_a4_track: A4TrackName
+    tracks: list[A4TrackName]
+
+
 class PreflightResult(TypedDict):
     repo: str
     mcp: McpConfigInfo
     git_and_fs: RepoFreshnessInfo
     index_check: IndexFreshnessCheck
+    frontend_stack: FrontendStackInfo
 
 
 class ScoreCounts(TypedDict):

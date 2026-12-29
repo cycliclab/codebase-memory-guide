@@ -5,7 +5,7 @@ Default Evidence Tier: **Tier 3 (`Auditor`)**
 ## 1. Intent & Triggers
 
 - Full repository graph health audit: dead code, isolated nodes, dangling/invalid references, duplicate calls, bloated/long-linear functions, callback hell / deep-loop / unguarded-recursion hotspots, excessive parameters, tiny over-split wrappers triaged by `fan_in`, Feature Envy, weak-typed exported signatures, and similar/cloned functions.
-- Graph-assisted pre-review paired with `open-code-review-delegate`.
+- Graph-assisted pre-review paired with `code-review` / `pstack-router (interrogate)`.
 
 ## 2. Tool Boundary & Anti-Patterns
 
@@ -36,4 +36,4 @@ Default Evidence Tier: **Tier 3 (`Auditor`)**
 ## 5. Output & Next Steps
 
 - Fill `example/audit-report.md`, compute health score and CI gate via `scripts/score_and_gate.py` (scoring rubric in `references/workflow-details.md` §4), and validate `--output` artifacts via `scripts/validate_report.py`.
-- **Next Steps** (`references/action-handoffs.md`): hand off confirmed dead code via **Action A5** (host edit tools, re-checking zero inbound callers before deleting), long/complex/high-param functions, `fan_in=1` inlineable wrappers, and clone hotspots via **Action A2** (`simplify` -> `impact` with split/inline/parameter-object guidance and behavior invariants; pair with `tdd` via **A8** when test coverage is missing), weak-typing/type-convergence gaps via **Action A6**, shared-lib/legacy modernization via **Action A11** (`gstack-router` `deslop-shared-libs` / `modernize`, or `modern-web-guidance` `legacy-scan` -> `retrieve` for frontend APIs), and suspected pure-logic bugs to `open-code-review-delegate` (`ocr delegate preview` + host-agent diff review).
+- **Next Steps** (`references/action-handoffs.md`): hand off confirmed dead code via **Action A5** (host edit tools + `no-comments`, re-checking zero inbound callers before deleting), long/complex/high-param functions, `fan_in=1` inlineable wrappers, and clone hotspots via **Action A2** (`simplify` + `no-comments` -> `impact` with split/inline/parameter-object guidance and behavior invariants; pair with `tdd` via **A8** when test coverage is missing), weak-typing/type-convergence gaps via **Action A6**, shared-lib/legacy modernization via **Action A11** (`gstack-router` `deslop-shared-libs` / `modernize`, or `modern-web-guidance` `legacy-scan` -> `retrieve` for frontend APIs), and suspected pure-logic bugs to `code-review` / `pstack-router (interrogate)`.

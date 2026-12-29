@@ -15,7 +15,7 @@ Default Evidence Tier: **Tier 2 (`Verify`)** — upgrade to **Tier 3 (`Auditor`)
 ## 2. Tool Boundary & Anti-Patterns
 
 - **Graph cannot read semantic intent**: CBM does not know whether a function *should* validate a parameter or whether a `timeout` is passive/blocking. Use the graph to find **public entry points, executors, and high-fan-in boundaries**, then inspect actual code via `search_code` / `grep` / `get_code_snippet`.
-- **Pure business-logic bugs** (off-by-one, wrong formula, inverted condition, race condition): CBM only narrows down the call surface; delegate deep semantic bug review to `open-code-review-delegate` in `Next Steps`.
+- **Pure business-logic bugs** (off-by-one, wrong formula, inverted condition, race condition): CBM only narrows down the call surface; delegate deep semantic bug review to `code-review` / `pstack-router (interrogate)` in `Next Steps`.
 
 ## 3. Execution Steps
 
@@ -34,4 +34,4 @@ Default Evidence Tier: **Tier 2 (`Verify`)** — upgrade to **Tier 3 (`Auditor`)
 ## 5. Output & Next Steps
 
 - Fill `example/audit-report.md` with exact symbol, missing contract / anti-pattern, upstream check result, and shared-boundary fix suggestion.
-- **Next Steps**: recommend adding schema/boundary validation or resource cleanup at the shared caller, replacing passive waits with event/condition-driven wakes, and routing fixes via **Action A5** / **A7** / **A10** (`references/action-handoffs.md` -> `open-code-review-delegate`, `diagnosing-bugs` + `tdd`, or `reverse-skill-router`).
+- **Next Steps**: recommend adding schema/boundary validation or resource cleanup at the shared caller, replacing passive waits with event/condition-driven wakes, and routing fixes via **Action A5** / **A7** / **A10** (`references/action-handoffs.md` -> `code-review` / `pstack-router (interrogate)`, `diagnosing-bugs` + `tdd`, or `reverse-skill-router`).

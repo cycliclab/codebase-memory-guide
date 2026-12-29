@@ -30,11 +30,18 @@
 - Verify 1:1 parity between `<Link>` / card entry labels and destination route meta / top-bar titles, and eliminate duplicated H1/nav titles or decorative microcopy.
 - Audit excessive JSX/HTML wrapper nesting depth and unused CSS module classes / selectors (`dead CSS`).
 
-## 4. Action A4 Routing Matrix (Select ONE Primary Workflow)
-- **Commercial landing page / company showcase / marketing site** -> `design-taste-frontend` (`taste-skill`).
-- **Existing product UI refinement, multi-surface / native iOS or Android, or targeted passes (`polish`, `harden`, `critique`, `audit`, `distill`)** -> `impeccable` (tie-breaker vs. `oil-ui`: pick `impeccable` for focused polish of existing screens; `oil-ui` for multi-direction comparison or workflow redesign).
-- **Three-direction side-by-side comparison, screenshot/prototype fidelity, or tool/dashboard workflow redesign** -> `oil-ui`.
-- **Palette, typography, chart-type, or stack-token lookup only** -> `ui-ux-pro-max` (its own `scripts/search.py`, read-only reference; never stack with another primary workflow).
-- **Orthogonal additive layers (when applicable)**:
-  - **Web frontend (`HTML`/`CSS`/client `JS`)**: run `modern-web-guidance` (`search` -> `retrieve`) **before** authoring UI code to enforce native platform APIs and Baseline fallbacks.
-  - **Chrome extension (`manifest.json`, `chrome.*`, `service_worker`, `side_panel`, `content_scripts`)**: pair with `chrome-extensions` for MV3, CSP, and gesture/state constraints.
+## 4. Stack-Specialized Action A4 Routing Matrix
+
+Auto-read `frontend_stack.recommended_a4_track` (and `has_shadcn`) from `scripts/check_preflight.py` before selecting downstream UI skills:
+
+- **Framework / Platform Track (auto-routed by `recommended_a4_track`)**:
+  - **`A4-react` (React / Next.js)**: `react-best-practices` + `composition-patterns` [+ `react-view-transitions` for React 19.3+ / Next.js transitions; + `shadcn` when `has_shadcn=true` / `components.json`].
+  - **`A4-vue` (Vue 3 / Nuxt)**: `vue-antfu` (`vue` + `nuxt` / `pinia` / `unocss` as matched).
+  - **`A4-web` (Vanilla HTML/CSS/JS or other web stacks)**: `modern-web-guidance` (`search` -> `retrieve` before authoring UI code to enforce native platform APIs and Baseline fallbacks).
+  - **`A4-ext` (Chrome MV3 extension — `manifest.json`, `chrome.*`, `service_worker`, `side_panel`, `content_scripts`)**: `chrome-extensions` + `modern-web-guidance` (may pair with `A4-react` / `A4-vue`).
+- **`A4-visual` (pick ONE primary workflow, orthogonal to framework track)**:
+  - **`frontend-design`**: greenfield UI, visual overhaul, or landing/marketing showcase.
+  - **`impeccable`**: existing product UI polish, critique, audit, harden, distill, or multi-surface refinement.
+  - **`emil-design-eng`**: component micro-interactions, springs, easing & tactile polish (pass a concrete component target).
+  - **Read-only palette / typography / chart lookup**: `ui-ux-pro-max` (its own `scripts/search.py`, read-only reference; never stack as a second primary workflow).
+- **Compliance Audit Gate & Closure**: run `web-design-guidelines` (100+ offline Web Interface Guidelines) -> close with `simplify` + `no-comments` -> `impact`.

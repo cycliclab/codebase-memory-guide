@@ -53,4 +53,4 @@ Default Evidence Tier: **Tier 2 (`Verify`)** — upgrade to **Tier 3 (`Auditor`)
 ## 5. Output & Next Steps
 
 - Fill `example/audit-report.md` with confirmed Entry -> Guard -> Sink paths, missing trust-boundary checks, and shared middleware fixes.
-- **Next Steps**: hand off deep vulnerability/protocol exploitation checks via **Action A10** (`references/action-handoffs.md` -> `reverse-skill-router` + `gstack-router` (`careful` / `guard`)), or diff-level security review via **Action A5** (`open-code-review-delegate`).
+- **Next Steps**: hand off deep vulnerability/protocol exploitation checks via **Action A10** (`references/action-handoffs.md` -> `reverse-skill-router` + `gstack-router` (`careful` / `guard`)), or diff-level security review via **Action A5** (`code-review` / `pstack-router (interrogate)`).
